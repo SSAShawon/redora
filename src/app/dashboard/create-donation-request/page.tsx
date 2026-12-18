@@ -85,8 +85,19 @@ function CreateDonationRequestContent() {
     }
 
     if (!donationDate) {
-      next.donationDate = "Please select a donation date.";
-    }
+  next.donationDate = "Please select a donation date.";
+} else {
+  const today = new Date();
+  const localToday = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  if (donationDate < localToday) {
+    next.donationDate = "Donation date cannot be in the past.";
+  }
+}
 
     if (!donationTime) {
       next.donationTime = "Please select a donation time.";
@@ -260,8 +271,10 @@ function CreateDonationRequestContent() {
           <FormInput
             id="req-requester-name"
             label="Requester Name"
+            
             value={displayName}
             readOnly
+            min={new Date().toLocaleDateString("en-CA")}
           />
 
           <FormInput

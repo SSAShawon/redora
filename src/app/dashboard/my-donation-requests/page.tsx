@@ -27,6 +27,7 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 const PAGE_SIZE = 5;
+const API_PAGE_SIZE = 50;
 
 interface ApiDonationRequest {
   _id?: string;
@@ -44,14 +45,35 @@ interface ApiDonationRequest {
   requestMessage: string;
   status: DemoDonationRequest["status"];
   donorId?: string | null;
+  donorName?: string;
+  donorEmail?: string;
   createdAt?: string;
+}
+
+type DashboardRequest = DemoDonationRequest & {
+  donorName?: string;
+  donorEmail?: string;
+};
+
+interface ApiResponse {
+  data?: ApiDonationRequest[] | {
+    requests?: ApiDonationRequest[];
+    data?: ApiDonationRequest[];
+  };
+  pagination?: {
+    page?: number;
+    limit?: number;
+    total?: number;
+    totalPages?: number;
+  };
+  message?: string;
 }
 
 function formatDate(value: string) {
   return value ? value.slice(0, 10) : "";
 }
 
-function mapApiRequest(item: ApiDonationRequest): DemoDonationRequest {
+function mapApiRequest(item: ApiDonationRequest): DashboardRequest {
   return {
     id: item.id || item._id || "",
     recipientName: item.recipientName,
@@ -68,9 +90,10 @@ function mapApiRequest(item: ApiDonationRequest): DemoDonationRequest {
     requestMessage: item.requestMessage,
     status: item.status,
     featured: false,
-    donorName: item.donorId ? "Donor assigned" : undefined,
+    donorName: item.donorName,
+    donorEmail: item.donorEmail,
     createdAt: item.createdAt || "",
-  };
+  } as DashboardRequest;
 }
 
 async function getApiError(response: Response) {
@@ -82,8 +105,35 @@ async function getApiError(response: Response) {
   }
 }
 
+function getRecords(payload: ApiResponse): ApiDonationRequest[] {
+  const data = payload?.data;
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.requests)) return data.requests;
+  if (Array.isArray(data?.data)) return data.data;
+
+  return [];
+}
+
+async function fetchRequestPage(page: number) {
+  const response = await fetch(
+    `${API_URL}/api/donation-requests/my-requests?page=${page}&limit=${API_PAGE_SIZE}`,
+    {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(await getApiError(response));
+  }
+
+  return (await response.json()) as ApiResponse;
+}
+
 function MyDonationRequestsContent() {
-  const [myRequests, setMyRequests] = useState<DemoDonationRequest[]>([]);
+  const [myRequests, setMyRequests] = useState<DashboardRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -96,34 +146,42 @@ function MyDonationRequestsContent() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [viewingRequest, setViewingRequest] =
-    useState<DemoDonationRequest | null>(null);
+    useState<DashboardRequest | null>(null);
   const [editingRequest, setEditingRequest] =
-    useState<DemoDonationRequest | null>(null);
+    useState<DashboardRequest | null>(null);
   const [deletingRequest, setDeletingRequest] =
-    useState<DemoDonationRequest | null>(null);
+    useState<DashboardRequest | null>(null);
 
   const fetchMyRequests = useCallback(async () => {
     setIsLoading(true);
     setPageError("");
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/donation-requests/my-requests?page=1&limit=100`,
-        {
-          method: "GET",
-          credentials: "include",
-          cache: "no-store",
-        }
+      // First request: get the first page and pagination information.
+      const firstPayload = await fetchRequestPage(1);
+      const firstRecords = getRecords(firstPayload);
+
+      const totalPages = Math.max(
+        1,
+        firstPayload.pagination?.totalPages || 1
       );
 
-      if (!response.ok) {
-        throw new Error(await getApiError(response));
+      let allRecords = [...firstRecords];
+
+      // Fetch the remaining pages when more than one page exists.
+      if (totalPages > 1) {
+        const remainingPages = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, index) =>
+            fetchRequestPage(index + 2)
+          )
+        );
+
+        for (const payload of remainingPages) {
+          allRecords = [...allRecords, ...getRecords(payload)];
+        }
       }
 
-      const result = await response.json();
-      const records = Array.isArray(result.data) ? result.data : [];
-
-      setMyRequests(records.map(mapApiRequest));
+      setMyRequests(allRecords.map(mapApiRequest));
     } catch (error) {
       setPageError(
         error instanceof Error
@@ -143,37 +201,37 @@ function MyDonationRequestsContent() {
     id: string,
     input: UpdateRequestInput
   ) => {
-    const response = await fetch(
-      `${API_URL}/api/donation-requests/${id}`,
-      {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(input),
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(await getApiError(response));
-    }
-
-    const result = await response.json();
-    const updatedRecord = result.data;
-
-    if (updatedRecord) {
-      const updatedRequest = mapApiRequest(updatedRecord);
-      setMyRequests((previous) =>
-        previous.map((item) => (item.id === id ? updatedRequest : item))
-      );
-    } else {
-      await fetchMyRequests();
-    }
-
-    setEditingRequest(null);
-    setFeedback("Donation request updated successfully.");
     setActionError("");
+    setFeedback("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/donation-requests/${id}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(input),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await getApiError(response));
+      }
+
+      setEditingRequest(null);
+      setFeedback("Donation request updated successfully.");
+
+      await fetchMyRequests();
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Failed to update donation request."
+      );
+    }
   };
 
   const handleDeleteRequest = async () => {
@@ -181,6 +239,7 @@ function MyDonationRequestsContent() {
 
     setIsDeleting(true);
     setActionError("");
+    setFeedback("");
 
     try {
       const requestToDelete = deletingRequest;
@@ -200,6 +259,7 @@ function MyDonationRequestsContent() {
       setMyRequests((previous) =>
         previous.filter((item) => item.id !== requestToDelete.id)
       );
+
       setDeletingRequest(null);
       setFeedback(
         `Deleted "${requestToDelete.recipientName}" successfully.`
@@ -214,7 +274,7 @@ function MyDonationRequestsContent() {
   };
 
   const handleStatusUpdate = async (
-    request: DemoDonationRequest,
+    request: DashboardRequest,
     status: "done" | "canceled"
   ) => {
     setActionError("");
@@ -300,7 +360,7 @@ function MyDonationRequestsContent() {
     return filteredAndSorted.slice(start, start + PAGE_SIZE);
   }, [filteredAndSorted, safePage]);
 
-  const columns: DataTableColumn<DemoDonationRequest>[] = [
+  const columns: DataTableColumn<DashboardRequest>[] = [
     {
       key: "recipient",
       header: "Recipient & Hospital",
@@ -345,6 +405,26 @@ function MyDonationRequestsContent() {
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
+      key: "donor",
+      header: "Donor Information",
+      render: (row) => (
+        <div className="min-w-36 text-xs">
+          {row.status === "inprogress" && row.donorName ? (
+            <>
+              <p className="font-semibold text-[#242124]">
+                {row.donorName}
+              </p>
+              <p className="text-[#77717A]">
+                {row.donorEmail || "Email unavailable"}
+              </p>
+            </>
+          ) : (
+            <span className="text-[#99939B]">Not assigned</span>
+          )}
+        </div>
+      ),
+    },
+    {
       key: "actions",
       header: "Actions",
       render: (row) => (
@@ -376,7 +456,7 @@ function MyDonationRequestsContent() {
             <span>Delete</span>
           </button>
 
-          {row.status === "inprogress" ? (
+          {row.status === "inprogress" && (
             <>
               <button
                 type="button"
@@ -394,7 +474,7 @@ function MyDonationRequestsContent() {
                 Cancel
               </button>
             </>
-          ) : null}
+          )}
         </div>
       ),
     },
@@ -422,7 +502,7 @@ function MyDonationRequestsContent() {
         }
       />
 
-      {feedback ? (
+      {feedback && (
         <div
           role="status"
           className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
@@ -439,16 +519,16 @@ function MyDonationRequestsContent() {
             Dismiss
           </button>
         </div>
-      ) : null}
+      )}
 
-      {actionError ? (
+      {actionError && (
         <div
           role="alert"
           className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C35]"
         >
           {actionError}
         </div>
-      ) : null}
+      )}
 
       <div className="grid gap-4 rounded-2xl border border-[#F1D8DC] bg-white p-5 sm:grid-cols-2 lg:grid-cols-12">
         <SearchInput
@@ -485,7 +565,10 @@ function MyDonationRequestsContent() {
           id="my-requests-sort"
           label="Sort By"
           value={sortBy}
-          onChange={setSortBy}
+          onChange={(val) => {
+            setSortBy(val);
+            setCurrentPage(1);
+          }}
           options={[
             { value: "date-desc", label: "Newest Donation Date" },
             { value: "date-asc", label: "Earliest Donation Date" },
