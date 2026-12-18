@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
 import { EditRequestModal } from "@/components/dashboard/EditRequestModal";
@@ -50,6 +49,13 @@ type ApiRequest = {
   updatedAt?: string;
   requesterName?: string;
   requesterEmail?: string;
+  donorName?: string;
+  donorEmail?: string;
+};
+
+type DashboardDonationRequest = DemoDonationRequest & {
+  donorName?: string;
+  donorEmail?: string;
 };
 
 function formatDate(value: string) {
@@ -64,13 +70,13 @@ function formatDate(value: string) {
   });
 }
 
-function mapRequest(item: ApiRequest): DemoDonationRequest {
+function mapRequest(item: ApiRequest): DashboardDonationRequest {
   return {
     ...item,
     id: item.id || item._id || "",
     donationDate: formatDate(item.donationDate),
     ownerScope: "session",
-  } as DemoDonationRequest;
+  } as DashboardDonationRequest;
 }
 
 function getRequestsFromResponse(payload: any): ApiRequest[] {
@@ -94,20 +100,26 @@ async function getErrorMessage(response: Response) {
 }
 
 export function DonorDashboardView() {
-  const { displayName, displayBloodGroup, displayDistrict, displayUpazila } =
-    useDashboardSession();
+  const {
+    displayName,
+    displayBloodGroup,
+    displayDistrict,
+    displayUpazila,
+  } = useDashboardSession();
 
-  const [requests, setRequests] = useState<DemoDonationRequest[]>([]);
+  const [requests, setRequests] = useState<DashboardDonationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
 
   const [viewingRequest, setViewingRequest] =
-    useState<DemoDonationRequest | null>(null);
+    useState<DashboardDonationRequest | null>(null);
+
   const [editingRequest, setEditingRequest] =
-    useState<DemoDonationRequest | null>(null);
+    useState<DashboardDonationRequest | null>(null);
+
   const [deletingRequest, setDeletingRequest] =
-    useState<DemoDonationRequest | null>(null);
+    useState<DashboardDonationRequest | null>(null);
 
   const fetchRequests = useCallback(async () => {
     try {
@@ -128,12 +140,8 @@ export function DonorDashboardView() {
 
       const mappedRequests = records.map(mapRequest);
 
-      mappedRequests.sort(
-        (a, b) =>
-          new Date(b.donationDate).getTime() -
-          new Date(a.donationDate).getTime()
-      );
-
+      // Backend already sorts requests by createdAt (newest first).
+      // Keep the original API order to preserve the correct recent requests.
       setRequests(mappedRequests);
     } catch (err) {
       setError(
@@ -166,7 +174,7 @@ export function DonorDashboardView() {
   );
 
   const updateStatus = async (
-    request: DemoDonationRequest,
+    request: DashboardDonationRequest,
     status: "done" | "canceled"
   ) => {
     try {
@@ -187,7 +195,9 @@ export function DonorDashboardView() {
       }
 
       setFeedback(
-        `"${request.recipientName}" marked as ${status === "done" ? "Done" : "Canceled"}.`
+        `"${request.recipientName}" marked as ${
+          status === "done" ? "Done" : "Canceled"
+        }.`
       );
 
       await fetchRequests();
@@ -199,27 +209,34 @@ export function DonorDashboardView() {
   };
 
   const saveRequest = async (
-  id: string,
-  input: UpdateRequestInput
-) => {
-  const response = await fetch(
-    `${API_URL}/api/donation-requests/${id}`,
-    {
-      method: "PATCH",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
+    id: string,
+    input: UpdateRequestInput
+  ) => {
+    try {
+      const response = await fetch(
+        `${API_URL}/api/donation-requests/${id}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response));
+      }
+
+      setEditingRequest(null);
+      setFeedback("Donation request updated successfully.");
+
+      await fetchRequests();
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : "Failed to update request."
+      );
     }
-  );
-
-  if (!response.ok) {
-    throw new Error(await getErrorMessage(response));
-  }
-
-  setEditingRequest(null);
-  setFeedback("Donation request updated successfully.");
-  await fetchRequests();
-};
+  };
 
   const deleteRequest = async () => {
     if (!deletingRequest) return;
@@ -250,14 +267,18 @@ export function DonorDashboardView() {
     }
   };
 
-  const columns: DataTableColumn<DemoDonationRequest>[] = [
+  const columns: DataTableColumn<DashboardDonationRequest>[] = [
     {
       key: "recipient",
       header: "Recipient",
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#242124]">{row.recipientName}</p>
-          <p className="text-xs text-[#77717A]">{row.hospitalName}</p>
+          <p className="font-semibold text-[#242124]">
+            {row.recipientName}
+          </p>
+          <p className="text-xs text-[#77717A]">
+            {row.hospitalName}
+          </p>
         </div>
       ),
     },
@@ -284,8 +305,12 @@ export function DonorDashboardView() {
       header: "Donation Date",
       render: (row) => (
         <div className="whitespace-nowrap text-xs">
-          <p className="font-medium text-[#242124]">{row.donationDate}</p>
-          <p className="text-[#77717A]">{row.donationTime}</p>
+          <p className="font-medium text-[#242124]">
+            {row.donationDate}
+          </p>
+          <p className="text-[#77717A]">
+            {row.donationTime}
+          </p>
         </div>
       ),
     },
@@ -293,6 +318,28 @@ export function DonorDashboardView() {
       key: "status",
       header: "Status",
       render: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: "donor",
+      header: "Donor Information",
+      render: (row) => (
+        <div className="min-w-36 text-xs">
+          {row.status === "inprogress" && row.donorName ? (
+            <>
+              <p className="font-semibold text-[#242124]">
+                {row.donorName}
+              </p>
+              <p className="text-[#77717A]">
+                {row.donorEmail || "Email unavailable"}
+              </p>
+            </>
+          ) : (
+            <span className="text-[#99939B]">
+              Not assigned
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: "actions",
@@ -390,6 +437,7 @@ export function DonorDashboardView() {
             <CheckIcon className="h-4 w-4 text-emerald-700" />
             {feedback}
           </span>
+
           <button
             type="button"
             onClick={() => setFeedback("")}
@@ -406,6 +454,7 @@ export function DonorDashboardView() {
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
           {error}
+
           <button
             type="button"
             onClick={() => void fetchRequests()}
@@ -425,6 +474,7 @@ export function DonorDashboardView() {
           icon={<ListChecksIcon className="h-5 w-5" />}
           accent="burgundy"
         />
+
         <StatCard
           label="Pending Requests"
           value={loading ? "..." : counts.pending}
@@ -432,6 +482,7 @@ export function DonorDashboardView() {
           helperText="Awaiting donor confirmation"
           icon={<ClockIcon className="h-5 w-5" />}
         />
+
         <StatCard
           label="In-Progress Requests"
           value={loading ? "..." : counts.inprogress}
@@ -439,6 +490,7 @@ export function DonorDashboardView() {
           helperText="Ready to mark Done or Cancel"
           icon={<HeartPulseIcon className="h-5 w-5" />}
         />
+
         <StatCard
           label="Completed Donations"
           value={loading ? "..." : counts.done}
@@ -448,58 +500,47 @@ export function DonorDashboardView() {
         />
       </div>
 
-      <section
-        aria-labelledby="recent-donor-requests-heading"
-        className="space-y-4"
-      >
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h2
-              id="recent-donor-requests-heading"
-              className="text-xl font-bold text-[#242124]"
+      {(loading || requests.length > 0) && (
+        <section
+          aria-labelledby="recent-donor-requests-heading"
+          className="space-y-4"
+        >
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2
+                id="recent-donor-requests-heading"
+                className="text-xl font-bold text-[#242124]"
+              >
+                Recent Donation Requests
+              </h2>
+
+              <p className="text-xs text-[#77717A]">
+                Showing up to 3 most recent requests from your account.
+              </p>
+            </div>
+
+            <Link
+              href="/dashboard/my-donation-requests"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B91C35] hover:text-[#8F1830]"
             >
-              Recent Donation Requests
-            </h2>
-            <p className="text-xs text-[#77717A]">
-              Showing up to 3 most recent requests from your account.
-            </p>
+              <span>View All My Requests</span>
+              <ArrowRightIcon className="h-4 w-4" />
+            </Link>
           </div>
 
-          <Link
-            href="/dashboard/my-donation-requests"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B91C35] hover:text-[#8F1830]"
-          >
-            <span>View All My Requests</span>
-            <ArrowRightIcon className="h-4 w-4" />
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="rounded-2xl border border-[#F1D8DC] bg-white p-8 text-center text-sm text-[#77717A]">
-            Loading your donation requests...
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            data={recentRequests}
-            rowKey={(row) => row.id}
-            emptyState={
-              <EmptyState
-                title="No donation requests yet"
-                description="Create your first blood donation request to coordinate with nearby donors."
-                action={
-                  <Link
-                    href="/dashboard/create-donation-request"
-                    className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
-                  >
-                    Create Donation Request
-                  </Link>
-                }
-              />
-            }
-          />
-        )}
-      </section>
+          {loading ? (
+            <div className="rounded-2xl border border-[#F1D8DC] bg-white p-8 text-center text-sm text-[#77717A]">
+              Loading your donation requests...
+            </div>
+          ) : (
+            <DataTable
+              columns={columns}
+              data={recentRequests}
+              rowKey={(row) => row.id}
+            />
+          )}
+        </section>
+      )}
 
       <RequestDetailModal
         request={viewingRequest}
