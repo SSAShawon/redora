@@ -277,6 +277,15 @@ function DonationRequestDetailContent({
     !!request &&
     request.requesterId === session?.user?.id;
 
+  // Only donor accounts can respond to donation requests (matches the API).
+  const isDonorAccount =
+    !sessionUser || sessionUser.role === "donor";
+  const canDonate =
+    !!request &&
+    request.status === "pending" &&
+    !isOwnRequest &&
+    isDonorAccount;
+
   return (
     <>
       <main className="flex-1 py-10 sm:py-14">
@@ -418,17 +427,15 @@ function DonationRequestDetailContent({
                       {request.status === "pending"
                         ? isOwnRequest
                           ? "You cannot donate to your own request."
-                          : "Ready to help? Confirm your commitment to this blood donation request."
+                          : !isDonorAccount
+                            ? "Only donor accounts can accept donation requests."
+                            : "Ready to help? Confirm your commitment to this blood donation request."
                         : `This request is currently marked "${request.status}".`}
                     </p>
 
                     <button
                       type="button"
-                      disabled={
-                        request.status !== "pending" ||
-                        isOwnRequest ||
-                        sessionLoading
-                      }
+                      disabled={!canDonate || sessionLoading}
                       onClick={() => setModalOpen(true)}
                       className="btn btn-primary btn-lg w-full group disabled:border disabled:border-mist disabled:bg-white disabled:text-muted disabled:shadow-none sm:w-auto"
                     >
@@ -438,7 +445,9 @@ function DonationRequestDetailContent({
                           ? "Already In Progress / Closed"
                           : isOwnRequest
                             ? "Cannot Donate to Own Request"
-                            : "Donate"}
+                            : !isDonorAccount
+                              ? "Donor Accounts Only"
+                              : "Donate"}
                       </span>
                     </button>
                   </div>
@@ -460,7 +469,13 @@ function DonationRequestDetailContent({
             Checking your Better Auth session...
           </p>
         ) : sessionUser ? (
-          <div className="space-y-4">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleConfirmDonation();
+            }}
+            className="space-y-4"
+          >
             <div className="flex items-start gap-2.5 rounded-xl border border-mist bg-ivory p-3.5 text-xs text-muted">
               <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
               <p>
@@ -479,6 +494,7 @@ function DonationRequestDetailContent({
             <FormInput
               id="donate-modal-email"
               label="Donor Email"
+              type="email"
               value={sessionUser.email}
               readOnly
             />
@@ -494,9 +510,8 @@ function DonationRequestDetailContent({
               </button>
 
               <button
-                type="button"
+                type="submit"
                 disabled={isSubmitting}
-                onClick={handleConfirmDonation}
                 className="btn btn-primary disabled:opacity-60"
               >
                 {isSubmitting ? (
@@ -512,7 +527,7 @@ function DonationRequestDetailContent({
                 )}
               </button>
             </div>
-          </div>
+          </form>
         ) : (
           <div className="space-y-4">
             <p className="text-sm leading-relaxed text-muted">
