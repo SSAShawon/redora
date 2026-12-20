@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BLOOD_GROUPS } from "@/lib/homepage-data";
+import { authFetch } from "@/lib/api-fetch";
 import type {
   DemoDonationRequest,
   DonationRequestStatus,
@@ -108,11 +109,10 @@ function AllBloodDonationRequestsContent() {
       let totalPages = 1;
 
       do {
-        const response = await fetch(
+        const response = await authFetch(
           `${API_URL}/api/donation-requests/all?page=${page}&limit=50`,
           {
             method: "GET",
-            credentials: "include",
             cache: "no-store",
           }
         );
@@ -207,9 +207,8 @@ function AllBloodDonationRequestsContent() {
         ? `/api/donation-requests/admin/${row.id}`
         : `/api/donation-requests/volunteer/${row.id}/status`;
 
-      const response = await fetch(`${API_URL}${endpoint}`, {
+      const response = await authFetch(`${API_URL}${endpoint}`, {
         method: "PATCH",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -253,11 +252,10 @@ function AllBloodDonationRequestsContent() {
     const requestToDelete = deletingRequest;
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/donation-requests/admin/${requestToDelete.id}`,
         {
           method: "DELETE",
-          credentials: "include",
         }
       );
 

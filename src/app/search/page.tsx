@@ -3,7 +3,6 @@
 import {
   Suspense,
   useCallback,
-  useEffect,
   useState,
   type FormEvent,
 } from "react";
@@ -54,15 +53,9 @@ function SearchDonorsContent() {
   const [districtId, setDistrictId] = useState("");
   const [upazilaName, setUpazilaName] = useState("");
 
+  // Donors are only loaded after the visitor clicks the Search button.
   const [appliedSearch, setAppliedSearch] = useState<SearchCriteria | null>(
-    () =>
-      validInitialGroup
-        ? {
-            bloodGroup: validInitialGroup,
-            districtName: "",
-            upazilaName: "",
-          }
-        : null
+    null
   );
   const [matchedDonors, setMatchedDonors] = useState<PublicDonorCard[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -103,17 +96,6 @@ function SearchDonorsContent() {
       setIsSearching(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (!validInitialGroup) return;
-    queueMicrotask(() =>
-      void runSearch({
-        bloodGroup: validInitialGroup,
-        districtName: "",
-        upazilaName: "",
-      })
-    );
-  }, [validInitialGroup, runSearch]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

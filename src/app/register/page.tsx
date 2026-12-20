@@ -4,6 +4,7 @@ import { Suspense, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { clearAuthToken } from "@/lib/api-fetch";
 import {
   resizeImageToJpegDataUrl,
   uploadAvatarImage,
@@ -181,8 +182,12 @@ function RegisterPageContent() {
       setAvatarPreview(null);
       setAvatarError("");
 
-      // Registration signs the user in automatically — redirect to the
-      // intended page (or home) instead of leaving them on the form.
+      // Registration signs the user in automatically — drop any cached token
+      // from an earlier account before redirecting.
+      clearAuthToken();
+
+      // Redirect to the intended page (or home) instead of leaving them on
+      // the form.
       router.push(redirectTarget);
       router.refresh();
     } catch (error) {

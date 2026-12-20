@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { UserRole } from "@/lib/auth-helpers";
+import { authFetch } from "@/lib/api-fetch";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -115,11 +116,10 @@ function AllUsersContent() {
         params.set("status", statusFilter);
       }
 
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/admin/users?${params.toString()}`,
         {
           method: "GET",
-          credentials: "include",
           cache: "no-store",
         }
       );
@@ -220,9 +220,8 @@ function AllUsersContent() {
         successMessage = `${user.name} has been promoted to ${nextRole} successfully.`;
       }
 
-      const response = await fetch(endpoint, {
+      const response = await authFetch(endpoint, {
         method: "PATCH",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },

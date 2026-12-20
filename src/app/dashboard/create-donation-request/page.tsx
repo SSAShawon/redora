@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { BLOOD_GROUPS, type BloodGroup } from "@/lib/homepage-data";
+import { authFetch } from "@/lib/api-fetch";
 import { districts, getUpazilasByDistrict } from "@/lib/bangladesh-data";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
@@ -146,9 +147,8 @@ function CreateDonationRequestContent() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/donation-requests`, {
+      const response = await authFetch(`${API_URL}/api/donation-requests`, {
         method: "POST",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },

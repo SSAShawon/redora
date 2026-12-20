@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { clearAuthToken } from "@/lib/api-fetch";
 import type { UserRole } from "@/lib/auth-helpers";
 import {
   DEV_QA_FIXTURE_STORAGE_KEY,
@@ -61,6 +62,7 @@ export function DashboardLayout({
     } catch (error) {
       console.error("Dashboard logout error:", error);
     } finally {
+      clearAuthToken();
       setSigningOut(false);
     }
   };

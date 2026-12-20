@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { authFetch } from "@/lib/api-fetch";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -107,9 +108,8 @@ function FundingPageContent() {
     setLoadError("");
 
     try {
-      const response = await fetch(`${API_URL}/api/funding/stats`, {
+      const response = await authFetch(`${API_URL}/api/funding/stats`, {
         method: "GET",
-        credentials: "include",
         cache: "no-store",
       });
 
@@ -150,9 +150,8 @@ function FundingPageContent() {
   }, [router]);
 
   const confirmFundingSession = useCallback(async (sessionId: string) => {
-    const response = await fetch(`${API_URL}/api/funding/confirm`, {
+    const response = await authFetch(`${API_URL}/api/funding/confirm`, {
       method: "POST",
-      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },
@@ -373,9 +372,8 @@ function FundingPageContent() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/funding/checkout`, {
+      const response = await authFetch(`${API_URL}/api/funding/checkout`, {
         method: "POST",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },

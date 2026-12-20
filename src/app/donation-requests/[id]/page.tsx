@@ -4,6 +4,7 @@ import { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { authFetch } from "@/lib/api-fetch";
 import { extractSessionUserProfile } from "@/lib/auth-helpers";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -152,9 +153,8 @@ function DonationRequestDetailContent({
         setIsLoading(true);
         setError("");
 
-        const response = await fetch(`${API_URL}/api/donation-requests/${id}`, {
+        const response = await authFetch(`${API_URL}/api/donation-requests/${id}`, {
           method: "GET",
-          credentials: "include",
           cache: "no-store",
           signal: controller.signal,
         });
@@ -216,11 +216,10 @@ function DonationRequestDetailContent({
     try {
       setIsSubmitting(true);
 
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/donation-requests/${id}/accept`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { BLOOD_GROUPS, type BloodGroup } from "@/lib/homepage-data";
+import { authFetch } from "@/lib/api-fetch";
 import { districts, getUpazilasByDistrict } from "@/lib/bangladesh-data";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
@@ -74,9 +75,8 @@ function EditDonationRequestContent() {
         setIsLoading(true);
         setLoadError("");
 
-        const response = await fetch(`${API_URL}/api/donation-requests/${id}`, {
+        const response = await authFetch(`${API_URL}/api/donation-requests/${id}`, {
           method: "GET",
-          credentials: "include",
           cache: "no-store",
         });
 
@@ -169,9 +169,8 @@ function EditDonationRequestContent() {
         ? `${API_URL}/api/donation-requests/admin/${id}`
         : `${API_URL}/api/donation-requests/${id}`;
 
-      const response = await fetch(endpoint, {
+      const response = await authFetch(endpoint, {
         method: "PATCH",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BLOOD_GROUPS } from "@/lib/homepage-data";
+import { authFetch } from "@/lib/api-fetch";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
@@ -94,11 +95,10 @@ export function AdminDashboardView() {
     setPageError("");
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/admin/dashboard-stats`,
         {
           method: "GET",
-          credentials: "include",
           cache: "no-store",
         }
       );

@@ -4,6 +4,7 @@ import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { clearAuthToken } from "@/lib/api-fetch";
 import { useToast } from "@/components/ui/ToastProvider";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { EyeIcon, EyeOffIcon, LockIcon } from "@/components/ui/Icons";
@@ -48,6 +49,10 @@ function LoginPageContent() {
         );
         return;
       }
+
+      // Drop any cached token from a previous account so private API calls
+      // immediately request a JWT for this session.
+      clearAuthToken();
 
       toast.success("Welcome back!", "Signing you in to REDORA.");
       router.push(redirectTarget);

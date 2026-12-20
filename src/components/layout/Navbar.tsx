@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { clearAuthToken } from "@/lib/api-fetch";
 import { NAV_LINKS } from "@/lib/homepage-data";
 import {
   ChevronDownIcon,
@@ -144,6 +145,7 @@ function NavbarContent() {
     } catch (error) {
       console.error("Sign out error:", error);
     } finally {
+      clearAuthToken();
       setSigningOut(false);
     }
   };

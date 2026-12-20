@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DemoDonationRequest } from "@/lib/mock-data/donations";
+import { authFetch } from "@/lib/api-fetch";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -114,11 +115,10 @@ function getRecords(payload: ApiResponse): ApiDonationRequest[] {
 }
 
 async function fetchRequestPage(page: number) {
-  const response = await fetch(
+  const response = await authFetch(
     `${API_URL}/api/donation-requests/my-requests?page=${page}&limit=${API_PAGE_SIZE}`,
     {
       method: "GET",
-      credentials: "include",
       cache: "no-store",
     }
   );
@@ -201,11 +201,10 @@ function MyDonationRequestsContent() {
     try {
       const requestToDelete = deletingRequest;
 
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/donation-requests/${requestToDelete.id}`,
         {
           method: "DELETE",
-          credentials: "include",
         }
       );
 
@@ -237,11 +236,10 @@ function MyDonationRequestsContent() {
     status: "done" | "canceled"
   ) => {
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/donation-requests/${request.id}/status`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },

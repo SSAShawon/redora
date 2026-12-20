@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { BLOOD_GROUPS } from "@/lib/homepage-data";
+import { authFetch } from "@/lib/api-fetch";
 import { districts, getUpazilasByDistrict } from "@/lib/bangladesh-data";
 import {
   resizeImageToJpegDataUrl,
@@ -97,9 +98,8 @@ function ProfilePageContent() {
 
     const loadProfile = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/profile`, {
+        const response = await authFetch(`${API_URL}/api/profile`, {
           method: "GET",
-          credentials: "include",
           cache: "no-store",
         });
 
@@ -247,9 +247,8 @@ function ProfilePageContent() {
         payload.image = avatarPreview ?? "";
       }
 
-      const response = await fetch(`${API_URL}/api/profile`, {
+      const response = await authFetch(`${API_URL}/api/profile`, {
         method: "PATCH",
-        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },

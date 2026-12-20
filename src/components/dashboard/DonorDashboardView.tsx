@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DemoDonationRequest } from "@/lib/mock-data/donations";
 import { BLOOD_GROUPS } from "@/lib/homepage-data";
+import { authFetch } from "@/lib/api-fetch";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
@@ -131,9 +132,8 @@ export function DonorDashboardView() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(
-        `${API_URL}/api/donation-requests/my-requests?page=1&limit=100`,
-        { credentials: "include" }
+      const response = await authFetch(
+        `${API_URL}/api/donation-requests/my-requests?page=1&limit=100`
       );
 
       if (!response.ok) {
@@ -214,11 +214,10 @@ export function DonorDashboardView() {
     status: "done" | "canceled"
   ) => {
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/donation-requests/${request.id}/status`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status }),
         }
@@ -248,11 +247,10 @@ export function DonorDashboardView() {
     if (!deletingRequest) return;
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `${API_URL}/api/donation-requests/${deletingRequest.id}`,
         {
           method: "DELETE",
-          credentials: "include",
         }
       );
 
