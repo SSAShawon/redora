@@ -553,3 +553,146 @@ select.input-field {
     transform: none;
   }
 }
+
+/* ============================================================
+   REDORA Buddy — 3D blood-drop mascot studio motion
+   ============================================================ */
+
+/* Idle & Sleep Floating */
+@keyframes studioIdleFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(1.1deg); }
+}
+@keyframes studioSleepBreath {
+  0%, 100% { transform: scale(1, 1) translateY(0px); }
+  50% { transform: scale(1.038, 0.962) translateY(5px); }
+}
+
+/* Shadow Syncing */
+@keyframes studioShadowIdle {
+  0%, 100% { transform: scale(1); opacity: 0.42; }
+  50% { transform: scale(0.8); opacity: 0.22; }
+}
+@keyframes studioShadowSleep {
+  0%, 100% { transform: scale(1.02); opacity: 0.45; }
+  50% { transform: scale(1.12); opacity: 0.34; }
+}
+@keyframes studioShadowJump {
+  0% { transform: scale(1); opacity: 0.4; }
+  18% { transform: scale(1.18); opacity: 0.52; }
+  44% { transform: scale(0.62); opacity: 0.16; }
+  68% { transform: scale(1.08); opacity: 0.46; }
+  100% { transform: scale(1); opacity: 0.4; }
+}
+
+/* Wake Up Spring Jump */
+@keyframes studioWakeJump {
+  0%   { transform: translateY(0) scale(1, 1); }
+  16%  { transform: translateY(8px) scale(1.12, 0.86); }
+  42%  { transform: translateY(-42px) scale(0.91, 1.13); }
+  64%  { transform: translateY(4px) scale(1.08, 0.92); }
+  82%  { transform: translateY(-12px) scale(0.97, 1.04); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* Happy Joyful Bounce */
+@keyframes studioHappyBounce {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.96); }
+  30% { transform: translateY(-22px) scale(0.95, 1.07); }
+  50% { transform: translateY(-26px) scale(0.94, 1.08); }
+  75% { transform: translateY(2px) scale(1.06, 0.94); }
+}
+
+/* Arm Waves */
+@keyframes studioBigWave {
+  0%, 100% { transform: rotate(0deg); }
+  18% { transform: rotate(-44deg); }
+  36% { transform: rotate(-16deg); }
+  54% { transform: rotate(-48deg); }
+  72% { transform: rotate(-18deg); }
+  90% { transform: rotate(-36deg); }
+}
+@keyframes studioLeftWaveCheer {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(22deg); }
+}
+
+/* Feet Little Kicks */
+@keyframes studioFootLeft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-8deg); }
+}
+@keyframes studioFootRight {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(8deg); }
+}
+
+/* Particles: Zzz */
+@keyframes zzzFloat1 {
+  0% { opacity: 0; transform: translate(0, 10px) scale(0.6) rotate(-12deg); }
+  25% { opacity: 1; }
+  80% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(26px, -54px) scale(1.25) rotate(10deg); }
+}
+@keyframes zzzFloat2 {
+  0% { opacity: 0; transform: translate(0, 12px) scale(0.5) rotate(-8deg); }
+  30% { opacity: 0.95; }
+  85% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate(38px, -72px) scale(1.4) rotate(14deg); }
+}
+@keyframes zzzFloat3 {
+  0% { opacity: 0; transform: translate(0, 10px) scale(0.45) rotate(-4deg); }
+  35% { opacity: 0.8; }
+  85% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(48px, -88px) scale(1.5) rotate(18deg); }
+}
+
+/* Particles: Hearts & Sparkles */
+@keyframes heartRise {
+  0% { opacity: 0; transform: translateY(10px) scale(0.5) rotate(-8deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-64px) scale(1.15) rotate(12deg); }
+}
+@keyframes sparkleTwinkle {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(90deg); }
+}
+
+/* Speech Bubble Pop */
+@keyframes bubblePop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.76); }
+  68% { opacity: 1; transform: translateY(-4px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.anim-idle { animation: studioIdleFloat 3.6s ease-in-out infinite; }
+.anim-sleep { animation: studioSleepBreath 3.2s ease-in-out infinite; }
+.anim-wake { animation: studioWakeJump 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-happy { animation: studioHappyBounce 0.95s ease-in-out infinite; }
+
+.anim-shadow-idle { animation: studioShadowIdle 3.6s ease-in-out infinite; }
+.anim-shadow-sleep { animation: studioShadowSleep 3.2s ease-in-out infinite; }
+.anim-shadow-wake { animation: studioShadowJump 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-shadow-happy { animation: studioShadowIdle 0.95s ease-in-out infinite; }
+
+.anim-wave-arm { transform-origin: 158px 136px; animation: studioBigWave 1.15s ease-in-out infinite; }
+.anim-wave-arm-once { transform-origin: 158px 136px; animation: studioBigWave 0.95s ease-in-out 2; }
+.anim-left-cheer { transform-origin: 62px 136px; animation: studioLeftWaveCheer 0.95s ease-in-out infinite; }
+
+.anim-foot-l { transform-origin: 90px 194px; animation: studioFootLeft 0.95s ease-in-out infinite; }
+.anim-foot-r { transform-origin: 130px 194px; animation: studioFootRight 0.95s ease-in-out infinite; }
+
+.anim-zzz-1 { animation: zzzFloat1 3s ease-out infinite; }
+.anim-zzz-2 { animation: zzzFloat2 3s ease-out 0.9s infinite; }
+.anim-zzz-3 { animation: zzzFloat3 3s ease-out 1.8s infinite; }
+
+.anim-heart-1 { animation: heartRise 2.1s ease-out infinite; }
+.anim-heart-2 { animation: heartRise 2.1s ease-out 0.7s infinite; }
+.anim-heart-3 { animation: heartRise 2.1s ease-out 1.4s infinite; }
+
+.anim-sparkle-1 { animation: sparkleTwinkle 1.6s ease-in-out infinite; }
+.anim-sparkle-2 { animation: sparkleTwinkle 1.6s ease-in-out 0.55s infinite; }
+.anim-sparkle-3 { animation: sparkleTwinkle 1.6s ease-in-out 1.1s infinite; }
+.anim-sparkle-4 { animation: sparkleTwinkle 1.6s ease-in-out 0.3s infinite; }
+
+.anim-bubble { animation: bubblePop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }

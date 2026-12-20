@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { RedoraDemoProvider } from "@/components/providers/RedoraDemoProvider";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { FloatingBuddyChat } from "@/components/chatbot/FloatingBuddyChat";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/fraunces/opsz-italic.css";
 import "./globals.css";
@@ -24,7 +25,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <RedoraDemoProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {children}
+            <FloatingBuddyChat />
+          </ToastProvider>
         </RedoraDemoProvider>
       </body>
     </html>
