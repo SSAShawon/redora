@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DemoDonationRequest } from "@/lib/mock-data/donations";
+import { BLOOD_GROUPS } from "@/lib/homepage-data";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
@@ -27,6 +28,9 @@ import {
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
+const DONUT_RADIUS = 42;
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 
 type ApiRequest = {
   _id?: string;
@@ -172,9 +176,38 @@ export function DonorDashboardView() {
       pending: requests.filter((r) => r.status === "pending").length,
       inprogress: requests.filter((r) => r.status === "inprogress").length,
       done: requests.filter((r) => r.status === "done").length,
+      canceled: requests.filter((r) => r.status === "canceled").length,
     }),
     [requests]
   );
+
+  const bloodGroupStats = useMemo(
+    () =>
+      BLOOD_GROUPS.map((group) => ({
+        group,
+        count: requests.filter((r) => r.bloodGroup === group).length,
+      })),
+    [requests]
+  );
+
+  const maxBloodCount = Math.max(
+    1,
+    ...bloodGroupStats.map((item) => item.count)
+  );
+
+  const completionRate =
+    counts.total > 0 ? Math.round((counts.done / counts.total) * 100) : 0;
+
+  const statusBreakdown = [
+    { label: "Pending", count: counts.pending, barClass: "bg-amber-500" },
+    {
+      label: "In Progress",
+      count: counts.inprogress,
+      barClass: "bg-sky-600",
+    },
+    { label: "Done", count: counts.done, barClass: "bg-emerald-600" },
+    { label: "Canceled", count: counts.canceled, barClass: "bg-zinc-400" },
+  ];
 
   const updateStatus = async (
     request: DashboardDonationRequest,
@@ -442,6 +475,192 @@ export function DonorDashboardView() {
           icon={<DropletIcon className="h-5 w-5" />}
           accent="neutral"
         />
+      </div>
+
+      {/* Request Insights: status breakdown, blood group chart & completion ring */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section
+          aria-labelledby="donor-chart-heading"
+          className="card min-w-0 p-6 lg:col-span-7"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 id="donor-chart-heading" className="display-heading text-lg">
+                Your Request Overview
+              </h2>
+
+              <p className="mt-1 text-xs text-muted">
+                Live status breakdown and distribution across blood groups for
+                the requests you created.
+              </p>
+            </div>
+
+            <span className="rounded-full border border-mist bg-ivory px-2.5 py-1 font-mono text-[0.625rem] font-semibold tracking-wider text-burgundy uppercase">
+              {loading ? "…" : counts.total} Total
+            </span>
+          </div>
+
+          {/* Status summary */}
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {statusBreakdown.map((item) => {
+              const percentage =
+                counts.total > 0
+                  ? Math.round((item.count / counts.total) * 100)
+                  : 0;
+
+              return (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-mist-soft bg-ivory/60 p-3 transition-colors duration-200 hover:bg-ivory"
+                >
+                  <p className="text-xs text-muted">{item.label}</p>
+
+                  <p className="font-display mt-1 text-xl font-semibold text-ink tabular-nums">
+                    {loading ? "…" : item.count}
+                  </p>
+
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-mist">
+                    <div
+                      className={`h-full rounded-full ${item.barClass} transition-all`}
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Blood group bar chart */}
+          <div className="mt-6 border-t border-mist-soft pt-5">
+            <p className="font-mono text-[0.625rem] font-semibold tracking-[0.14em] text-muted uppercase">
+              Your Requests by Blood Group
+            </p>
+
+            <div className="mt-4 grid h-36 grid-cols-8 items-end gap-2 sm:gap-3">
+              {bloodGroupStats.map((item) => {
+                const heightPct = Math.max(
+                  12,
+                  Math.round((item.count / maxBloodCount) * 100)
+                );
+
+                return (
+                  <div
+                    key={item.group}
+                    className="flex h-full flex-col items-center justify-end gap-1.5"
+                  >
+                    <span className="font-mono text-[11px] font-bold text-burgundy tabular-nums">
+                      {loading ? "…" : item.count}
+                    </span>
+
+                    <div className="flex w-full max-w-8 flex-1 items-end rounded-lg bg-ivory p-0.5">
+                      <div
+                        className="w-full rounded-md bg-crimson transition-all"
+                        style={{
+                          height: `${loading ? 12 : heightPct}%`,
+                        }}
+                      />
+                    </div>
+
+                    <span className="text-[11px] font-semibold text-ink">
+                      {item.group}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="donor-completion-heading"
+          className="card flex min-w-0 flex-col p-6 lg:col-span-5"
+        >
+          <h2 id="donor-completion-heading" className="display-heading text-lg">
+            Completion Snapshot
+          </h2>
+
+          <p className="mt-1 text-xs text-muted">
+            How your blood donation requests are progressing overall.
+          </p>
+
+          <div className="mt-6 flex flex-1 flex-col items-center justify-center gap-7 sm:flex-row lg:flex-col xl:flex-row">
+            <div className="relative h-36 w-36 shrink-0">
+              <svg
+                viewBox="0 0 100 100"
+                role="img"
+                aria-label={`${completionRate}% of requests completed`}
+                className="h-full w-full"
+              >
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={DONUT_RADIUS}
+                  fill="none"
+                  stroke="var(--redora-mist)"
+                  strokeWidth="10"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={DONUT_RADIUS}
+                  fill="none"
+                  stroke="var(--redora-crimson)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={DONUT_CIRCUMFERENCE}
+                  strokeDashoffset={
+                    DONUT_CIRCUMFERENCE * (1 - completionRate / 100)
+                  }
+                  transform="rotate(-90 50 50)"
+                  className="transition-all duration-500"
+                />
+              </svg>
+
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-display text-2xl font-semibold text-ink tabular-nums">
+                  {loading ? "…" : `${completionRate}%`}
+                </span>
+                <span className="font-mono text-[0.5625rem] font-semibold tracking-wider text-muted uppercase">
+                  Completed
+                </span>
+              </div>
+            </div>
+
+            <ul className="w-full space-y-3">
+              {statusBreakdown.map((item) => {
+                const percentage =
+                  counts.total > 0
+                    ? Math.round((item.count / counts.total) * 100)
+                    : 0;
+
+                return (
+                  <li key={item.label}>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="flex items-center gap-2 font-medium text-ink">
+                        <span
+                          aria-hidden="true"
+                          className={`h-2.5 w-2.5 rounded-full ${item.barClass}`}
+                        />
+                        {item.label}
+                      </span>
+
+                      <span className="font-mono font-semibold text-burgundy tabular-nums">
+                        {loading ? "…" : `${item.count} · ${percentage}%`}
+                      </span>
+                    </div>
+
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-mist">
+                      <div
+                        className={`h-full rounded-full ${item.barClass} transition-all`}
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
       </div>
 
       {(loading || requests.length > 0) && (

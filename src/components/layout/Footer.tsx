@@ -1,6 +1,35 @@
 import Link from "next/link";
 import { CONTACT_INFO, NAV_LINKS } from "@/lib/homepage-data";
-import { RedoraLogoMark } from "@/components/ui/Icons";
+import {
+  FacebookIcon,
+  InstagramIcon,
+  LinkedInIcon,
+  RedoraLogoMark,
+  XSocialIcon,
+} from "@/components/ui/Icons";
+
+const SOCIAL_LINKS = [
+  {
+    label: "REDORA on X",
+    href: "https://x.com/redora",
+    icon: XSocialIcon,
+  },
+  {
+    label: "REDORA on Facebook",
+    href: "https://facebook.com/redora",
+    icon: FacebookIcon,
+  },
+  {
+    label: "REDORA on Instagram",
+    href: "https://instagram.com/redora",
+    icon: InstagramIcon,
+  },
+  {
+    label: "REDORA on LinkedIn",
+    href: "https://linkedin.com/company/redora",
+    icon: LinkedInIcon,
+  },
+];
 
 export function Footer() {
   return (
@@ -52,6 +81,28 @@ export function Footer() {
                 className="h-1.5 w-1.5 rounded-full bg-[#E8A0AE]"
               />
               Community-powered · Nationwide
+            </div>
+
+            <div className="mt-6">
+              <p className="font-mono text-[0.625rem] font-semibold tracking-[0.2em] text-[#F0B7C2]/80 uppercase">
+                Follow REDORA
+              </p>
+              <ul className="mt-3 flex items-center gap-2.5">
+                {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={label}
+                      title={label}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#F3D9DE]/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/10 hover:text-white"
+                    >
+                      <Icon className="h-4 w-4" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
 

@@ -140,7 +140,7 @@ export function DashboardSidebar({
               <RedoraLogoMark className="h-9 w-9 shrink-0" />
             </span>
             <span>
-              <span className="font-display block text-lg leading-none font-semibold tracking-tight text-burgundy">
+              <span className="font-display block text-xl leading-none font-semibold tracking-tight text-burgundy">
                 REDORA
               </span>
               <span className="mt-1 block font-mono text-[0.5625rem] tracking-[0.18em] text-muted uppercase">
