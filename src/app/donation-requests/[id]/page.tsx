@@ -2,7 +2,7 @@
 
 import { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { extractSessionUserProfile } from "@/lib/auth-helpers";
 import { Navbar } from "@/components/layout/Navbar";
@@ -85,6 +85,7 @@ function DonationRequestDetailContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
 
@@ -130,9 +131,19 @@ function DonationRequestDetailContent({
   const [modalOpen, setModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Donation request details are private: guests are sent to the login page
+  // and brought back here after signing in.
   useEffect(() => {
-    // Wait until the session state is known so we pick the right endpoint.
-    if (sessionLoading) return;
+    if (!sessionLoading && !isAuthenticated) {
+      router.replace(
+        `/login?redirect=${encodeURIComponent(`/donation-requests/${id}`)}`
+      );
+    }
+  }, [id, router, sessionLoading, isAuthenticated]);
+
+  useEffect(() => {
+    // Wait until the session state is known, and never fetch for guests.
+    if (sessionLoading || !isAuthenticated) return;
 
     const controller = new AbortController();
 
@@ -141,14 +152,7 @@ function DonationRequestDetailContent({
         setIsLoading(true);
         setError("");
 
-        // Authenticated users use the full details endpoint (which also
-        // exposes requests that are no longer pending to their owners/staff).
-        // Guests use the privacy-safe public endpoint for pending requests.
-        const endpoint = isAuthenticated
-          ? `${API_URL}/api/donation-requests/${id}`
-          : `${API_URL}/api/donation-requests/public/${id}`;
-
-        const response = await fetch(endpoint, {
+        const response = await fetch(`${API_URL}/api/donation-requests/${id}`, {
           method: "GET",
           credentials: "include",
           cache: "no-store",
@@ -285,9 +289,15 @@ function DonationRequestDetailContent({
             <span>{backLink.label}</span>
           </Link>
 
-          {isLoading || sessionLoading ? (
+          {isLoading || sessionLoading || !isAuthenticated ? (
             <div className="mt-6">
-              <LoadingState label="Loading donation request details..." />
+              <LoadingState
+                label={
+                  !sessionLoading && !isAuthenticated
+                    ? "Redirecting to sign in..."
+                    : "Loading donation request details..."
+                }
+              />
             </div>
           ) : error || !request ? (
             <div className="mt-6">

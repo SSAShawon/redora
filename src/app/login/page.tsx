@@ -1,16 +1,26 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/ui/ToastProvider";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { EyeIcon, EyeOffIcon, LockIcon } from "@/components/ui/Icons";
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const toast = useToast();
+
+  // Only allow internal relative paths to avoid open redirects.
+  const redirectParam = searchParams.get("redirect");
+  const redirectTarget =
+    redirectParam &&
+    redirectParam.startsWith("/") &&
+    !redirectParam.startsWith("//")
+      ? redirectParam
+      : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,7 +47,7 @@ export default function LoginPage() {
       }
 
       toast.success("Welcome back!", "Signing you in to REDORA.");
-      router.push("/");
+      router.push(redirectTarget);
       router.refresh();
     } catch (error) {
       console.error("Login error:", error);
@@ -155,5 +165,19 @@ export default function LoginPage() {
         </button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-ivory text-sm text-muted">
+          Loading sign in…
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }
