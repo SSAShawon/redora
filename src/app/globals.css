@@ -1,36 +1,553 @@
 @import "tailwindcss";
 
+/* ============================================================
+   REDORA Design System
+   Deep Burgundy · Rich Crimson · Warm Ivory · Soft Blush
+   ============================================================ */
+
 :root {
-  --background: #fff8f7;
-  --foreground: #242124;
-  --burgundy: #8f1830;
-  --crimson: #b91c35;
-  --soft-blush: #fceaec;
-  --muted-gray: #77717a;
-  --border-blush: #f1d8dc;
+  /* Brand palette */
+  --redora-ivory: #fff8f7;
+  --redora-ivory-deep: #fdf1ee;
+  --redora-card: #ffffff;
+  --redora-ink: #242124;
+  --redora-ink-soft: #3d373b;
+  --redora-muted: #77717a;
+  --redora-muted-light: #99939b;
+  --redora-burgundy: #8f1830;
+  --redora-burgundy-deep: #6b1126;
+  --redora-burgundy-abyss: #4a0c1a;
+  --redora-crimson: #b91c35;
+  --redora-crimson-bright: #d62844;
+  --redora-blush: #fceaec;
+  --redora-blush-soft: #fff1f2;
+  --redora-mist: #f1d8dc;
+  --redora-mist-soft: #f5e4e7;
+  --redora-rose: #e8a0ae;
+  --redora-success: #0f7b54;
+  --redora-success-soft: #e9f7f0;
+  --redora-warning: #a45c07;
+  --redora-warning-soft: #fdf4e3;
+  --redora-info: #1d6fa5;
+  --redora-info-soft: #eaf4fb;
+
+  /* Motion */
+  --redora-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --redora-ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 480ms;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(74, 12, 26, 0.04),
+    0 10px 30px -18px rgba(74, 12, 26, 0.18);
+  --shadow-card-hover: 0 2px 4px rgba(74, 12, 26, 0.05),
+    0 18px 44px -20px rgba(74, 12, 26, 0.26);
+  --shadow-pop: 0 24px 64px -28px rgba(74, 12, 26, 0.35);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-burgundy: var(--burgundy);
-  --color-crimson: var(--crimson);
-  --color-soft-blush: var(--soft-blush);
-  --color-muted-gray: var(--muted-gray);
-  --color-border-blush: var(--border-blush);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  /* Typography */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+  --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, "Times New Roman",
+    serif;
+
+  /* Semantic color tokens */
+  --color-ivory: var(--redora-ivory);
+  --color-ivory-deep: var(--redora-ivory-deep);
+  --color-card: var(--redora-card);
+  --color-ink: var(--redora-ink);
+  --color-ink-soft: var(--redora-ink-soft);
+  --color-muted: var(--redora-muted);
+  --color-muted-light: var(--redora-muted-light);
+  --color-burgundy: var(--redora-burgundy);
+  --color-burgundy-deep: var(--redora-burgundy-deep);
+  --color-burgundy-abyss: var(--redora-burgundy-abyss);
+  --color-crimson: var(--redora-crimson);
+  --color-crimson-bright: var(--redora-crimson-bright);
+  --color-blush: var(--redora-blush);
+  --color-blush-soft: var(--redora-blush-soft);
+  --color-mist: var(--redora-mist);
+  --color-mist-soft: var(--redora-mist-soft);
+  --color-rose: var(--redora-rose);
+  --color-success: var(--redora-success);
+  --color-success-soft: var(--redora-success-soft);
+  --color-warning: var(--redora-warning);
+  --color-warning-soft: var(--redora-warning-soft);
+  --color-info: var(--redora-info);
+  --color-info-soft: var(--redora-info-soft);
+
+  /* Motion */
+  --ease-redora: var(--redora-ease);
 }
 
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--redora-ivory);
+  color: var(--redora-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  background-image: radial-gradient(
+      1100px 520px at 6% -8%,
+      rgba(232, 160, 174, 0.16),
+      transparent 62%
+    ),
+    radial-gradient(
+      880px 460px at 102% -4%,
+      rgba(143, 24, 48, 0.07),
+      transparent 58%
+    );
+  background-repeat: no-repeat;
+  background-position: top left, top right;
+}
+
+::selection {
+  background: var(--redora-blush);
+  color: var(--redora-burgundy);
+}
+
+/* Elegant, unobtrusive scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #e7c3ca;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d59aa6;
+  background-clip: content-box;
+}
+
+/* Consistent focus visibility */
+:focus-visible {
+  outline: 2px solid var(--redora-crimson);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ============================================================
+   Typography helpers
+   ============================================================ */
+
+.display-heading {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  color: var(--redora-ink);
+  text-wrap: balance;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--redora-crimson);
+}
+
+/* ============================================================
+   Buttons — one consistent interaction language
+   ============================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  border-radius: 0.9rem;
+  padding: 0.72rem 1.3rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-base) var(--redora-ease),
+    border-color var(--dur-base) var(--redora-ease),
+    color var(--dur-base) var(--redora-ease),
+    box-shadow var(--dur-base) var(--redora-ease),
+    transform var(--dur-fast) var(--redora-ease);
+  user-select: none;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: var(--redora-crimson);
+  color: #fff;
+  box-shadow: 0 12px 26px -14px rgba(185, 28, 53, 0.65);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--redora-burgundy);
+  transform: translateY(-1px);
+  box-shadow: 0 18px 34px -14px rgba(143, 24, 48, 0.6);
+}
+
+.btn-secondary {
+  background: #fff;
+  color: var(--redora-ink);
+  border-color: #e8d5d8;
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--redora-crimson);
+  color: var(--redora-burgundy);
+  background: var(--redora-blush-soft);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--redora-muted);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--redora-blush);
+  color: var(--redora-burgundy);
+}
+
+.btn-danger {
+  background: #fff;
+  color: var(--redora-crimson);
+  border-color: #f0c4cb;
+}
+.btn-danger:hover:not(:disabled) {
+  background: var(--redora-crimson);
+  border-color: var(--redora-crimson);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px -14px rgba(185, 28, 53, 0.55);
+}
+
+.btn-success {
+  background: var(--redora-success);
+  color: #fff;
+  box-shadow: 0 12px 26px -14px rgba(15, 123, 84, 0.55);
+}
+.btn-success:hover:not(:disabled) {
+  background: #0c6846;
+  transform: translateY(-1px);
+}
+
+.btn-sm {
+  font-size: 0.75rem;
+  padding: 0.42rem 0.75rem;
+  border-radius: 0.65rem;
+  gap: 0.35rem;
+}
+.btn-lg {
+  font-size: 1rem;
+  padding: 0.95rem 1.7rem;
+  border-radius: 1.05rem;
+}
+.btn-block {
+  width: 100%;
+}
+
+/* ============================================================
+   Form fields
+   ============================================================ */
+
+.field-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--redora-ink-soft);
+  margin-bottom: 0.45rem;
+}
+
+.input-field {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid #e8d5d8;
+  background: #fff;
+  padding: 0.72rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--redora-ink);
+  transition: border-color var(--dur-fast) var(--redora-ease),
+    box-shadow var(--dur-fast) var(--redora-ease),
+    background-color var(--dur-fast) var(--redora-ease);
+}
+.input-field::placeholder {
+  color: #a8a2a9;
+}
+.input-field:hover:not(:disabled):not(:read-only) {
+  border-color: #dbb4bc;
+}
+.input-field:focus {
+  outline: none;
+  border-color: var(--redora-crimson);
+  box-shadow: 0 0 0 4px rgba(252, 234, 236, 0.95);
+}
+.input-field:disabled {
+  background: #f6f1f1;
+  color: var(--redora-muted);
+  cursor: not-allowed;
+}
+.input-field[aria-invalid="true"] {
+  border-color: var(--redora-crimson);
+  background: #fffafa;
+}
+.input-field[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 4px rgba(185, 28, 53, 0.12);
+}
+.input-field:read-only {
+  background: var(--redora-ivory);
+  color: var(--redora-muted);
+  cursor: not-allowed;
+}
+
+select.input-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2377717A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+/* ============================================================
+   Surfaces
+   ============================================================ */
+
+.card {
+  background: var(--redora-card);
+  border: 1px solid var(--redora-mist);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-card);
+}
+
+.card-hover {
+  transition: transform var(--dur-base) var(--redora-ease),
+    box-shadow var(--dur-base) var(--redora-ease),
+    border-color var(--dur-base) var(--redora-ease);
+}
+.card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: #e6bfc7;
+}
+
+.hairline {
+  border-color: var(--redora-mist-soft);
+}
+
+/* ============================================================
+   Motion — entrances, reveals, feedback
+   ============================================================ */
+
+@keyframes redora-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes redora-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes redora-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.965) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes redora-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes redora-slide-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(24px) scale(0.97);
+  }
+}
+@keyframes redora-slide-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes redora-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes redora-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes redora-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes redora-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.72);
+  }
+}
+
+.animate-fade-up {
+  animation: redora-fade-up 0.75s var(--redora-ease) both;
+}
+.animate-fade-in {
+  animation: redora-fade-in 0.5s var(--redora-ease) both;
+}
+.animate-scale-in {
+  animation: redora-scale-in 0.42s var(--redora-ease) both;
+}
+.animate-slide-in-right {
+  animation: redora-slide-in-right 0.5s var(--redora-ease) both;
+}
+.animate-slide-in-top {
+  animation: redora-slide-in-top 0.42s var(--redora-ease) both;
+}
+.animate-slide-out-right {
+  animation: redora-slide-out-right 0.3s var(--redora-ease) both;
+}
+.animate-page-in {
+  animation: redora-fade-up 0.5s var(--redora-ease) both;
+}
+.animate-spin-slow {
+  animation: redora-spin 1s linear infinite;
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.75s var(--redora-ease),
+    transform 0.75s var(--redora-ease);
+}
+.reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Skeleton loaders */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--redora-mist-soft);
+  border-radius: 0.6rem;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.85),
+    transparent
+  );
+  animation: redora-shimmer 1.6s var(--redora-ease-soft) infinite;
+}
+
+/* Animated underline for nav / inline links */
+.link-underline {
+  position: relative;
+}
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1.5px;
+  background: var(--redora-crimson);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s var(--redora-ease);
+}
+.link-underline:hover::after,
+.link-underline[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* ============================================================
+   Reduced motion support
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }

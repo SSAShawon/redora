@@ -8,6 +8,7 @@ import {
   InfoIcon,
   UsersIcon,
 } from "@/components/ui/Icons";
+import { Reveal } from "@/components/ui/Reveal";
 
 interface ImpactSectionProps {
   metrics?: ImpactMetric[];
@@ -27,70 +28,79 @@ export function ImpactSection({
   return (
     <section
       aria-labelledby="impact-heading"
-      className="border-y border-[#F1D8DC] bg-white py-16 sm:py-20"
+      className="border-y border-mist bg-white py-16 sm:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <Reveal className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B91C35]">
+            <p className="eyebrow flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-px w-6 bg-crimson/60"
+              />
               Community Impact
             </p>
             <h2
               id="impact-heading"
-              className="mt-2 text-3xl font-bold tracking-tight text-[#242124] sm:text-4xl"
+              className="display-heading mt-3 text-3xl sm:text-4xl"
             >
-              Every Verified Connection Matters
+              Every verified connection matters.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-[#77717A]">
-              REDORA is engineered to measure real community outcomes transparently—never
+            <p className="mt-3.5 text-base leading-relaxed text-muted">
+              REDORA measures real community outcomes transparently — never
               inflated estimates.
             </p>
           </div>
 
           {!hasLiveValues && (
-            <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#F1D8DC] bg-[#FFF8F7] px-3.5 py-1.5 text-xs font-medium text-[#8F1830] md:self-auto">
-              <InfoIcon className="h-3.5 w-3.5 shrink-0 text-[#B91C35]" />
+            <div className="inline-flex items-center gap-2 self-start rounded-full border border-mist bg-ivory px-3.5 py-1.5 text-xs font-medium text-burgundy md:self-auto">
+              <InfoIcon className="h-3.5 w-3.5 shrink-0 text-crimson" />
               <span>Illustrative placeholders — live metrics connect via API</span>
             </div>
           )}
-        </div>
+        </Reveal>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {metrics.map((metric) => {
+        <div className="mt-11 grid gap-6 md:grid-cols-3">
+          {metrics.map((metric, index) => {
             const Icon = METRIC_ICONS[metric.id];
             return (
-              <article
-                key={metric.id}
-                className="group relative rounded-2xl border border-[#F1D8DC] bg-[#FFF8F7]/65 p-6 transition-all duration-200 hover:border-[#E4B8C0] hover:bg-white hover:shadow-md hover:shadow-[#8F1830]/5 sm:p-7"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FCEAEC] text-[#B91C35] transition-colors group-hover:bg-[#B91C35] group-hover:text-white">
-                    <Icon className="h-5 w-5" />
+              <Reveal key={metric.id} delay={index * 110}>
+                <article className="card card-hover group relative h-full overflow-hidden p-6 sm:p-7">
+                  {/* Corner wash */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-blush/70 transition-all duration-500 group-hover:scale-150 group-hover:bg-blush"
+                  />
+
+                  <div className="relative flex items-center justify-between gap-4">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blush text-crimson transition-all duration-300 group-hover:-rotate-6 group-hover:bg-crimson group-hover:text-white">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="rounded-full bg-white px-2.5 py-1 font-mono text-[0.625rem] font-semibold tracking-wider text-muted uppercase ring-1 ring-mist">
+                      {metric.value !== null ? "Live Telemetry" : "Placeholder"}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#77717A] ring-1 ring-[#F1D8DC]">
-                    {metric.value !== null ? "Live Telemetry" : "Placeholder"}
-                  </span>
-                </div>
 
-                <div className="mt-6">
-                  {metric.value !== null ? (
-                    <p className="text-3xl font-bold tracking-tight text-[#8F1830] sm:text-4xl">
-                      {metric.value}
-                    </p>
-                  ) : (
-                    <p className="text-xl font-semibold tracking-tight text-[#8F1830]">
-                      {metric.placeholderLabel}
-                    </p>
-                  )}
+                  <div className="relative mt-6">
+                    {metric.value !== null ? (
+                      <p className="font-display text-4xl font-semibold tracking-tight text-burgundy tabular-nums sm:text-[2.75rem]">
+                        {metric.value}
+                      </p>
+                    ) : (
+                      <p className="font-mono text-lg font-semibold tracking-tight text-burgundy/85">
+                        {metric.placeholderLabel}
+                      </p>
+                    )}
 
-                  <h3 className="mt-2 text-lg font-semibold text-[#242124]">
-                    {metric.label}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#77717A]">
-                    {metric.commitment}
-                  </p>
-                </div>
-              </article>
+                    <h3 className="mt-2.5 text-lg font-semibold text-ink">
+                      {metric.label}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
+                      {metric.commitment}
+                    </p>
+                  </div>
+                </article>
+              </Reveal>
             );
           })}
         </div>

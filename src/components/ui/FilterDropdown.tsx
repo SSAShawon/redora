@@ -28,10 +28,7 @@ export function FilterDropdown({
 }: FilterDropdownProps) {
   return (
     <div className={className}>
-      <label
-        htmlFor={id}
-        className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#77717A]"
-      >
+      <label htmlFor={id} className="field-label">
         {label}
       </label>
       <select
@@ -39,7 +36,7 @@ export function FilterDropdown({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-[#E8D5D8] bg-white px-3.5 py-2.5 text-sm text-[#242124] outline-none transition focus:border-[#B91C35] focus:ring-2 focus:ring-[#FCEAEC] disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-[#77717A]"
+        className="input-field"
       >
         {placeholderOption !== undefined ? (
           <option value="">{placeholderOption}</option>

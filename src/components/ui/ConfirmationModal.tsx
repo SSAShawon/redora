@@ -26,24 +26,24 @@ export function ConfirmationModal({
 }: ConfirmationModalProps) {
   return (
     <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3.5">
         <span
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
             variant === "danger"
-              ? "bg-red-50 text-[#B91C35]"
-              : "bg-[#FCEAEC] text-[#8F1830]"
+              ? "bg-[#FDECEE] text-crimson"
+              : "bg-blush text-burgundy"
           }`}
         >
           <AlertCircleIcon className="h-5 w-5" />
         </span>
-        <p className="text-sm leading-relaxed text-[#77717A]">{message}</p>
+        <p className="pt-1.5 text-sm leading-relaxed text-muted">{message}</p>
       </div>
 
-      <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+      <div className="mt-7 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-sm font-semibold text-[#242124] transition-colors hover:bg-[#FFF8F7]"
+          className="btn btn-secondary"
         >
           {cancelLabel}
         </button>
@@ -54,10 +54,8 @@ export function ConfirmationModal({
             onConfirm();
             onClose();
           }}
-          className={`rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
-            variant === "danger"
-              ? "bg-[#B91C35] hover:bg-[#8F1830]"
-              : "bg-[#8F1830] hover:bg-[#B91C35]"
+          className={`btn ${
+            variant === "danger" ? "btn-primary" : "btn-primary"
           }`}
         >
           {confirmLabel}

@@ -10,7 +10,7 @@ import { ContactSection } from "@/components/home/ContactSection";
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFF8F7] text-[#242124]">
+    <div className="flex min-h-screen flex-col bg-ivory text-ink">
       <Navbar />
 
       <main className="flex-1">

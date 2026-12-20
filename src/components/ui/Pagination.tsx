@@ -26,21 +26,21 @@ export function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-col items-center justify-between gap-3 border-t border-[#F1D8DC] pt-4 sm:flex-row"
+      className="flex flex-col items-center justify-between gap-3 border-t border-mist pt-4 sm:flex-row"
     >
-      <p className="text-xs text-[#77717A]">
-        Showing <span className="font-semibold text-[#242124]">{startItem}</span>
-        –<span className="font-semibold text-[#242124]">{endItem}</span> of{" "}
-        <span className="font-semibold text-[#242124]">{totalItems}</span>
+      <p className="font-mono text-[0.6875rem] tracking-wide text-muted">
+        Showing <span className="font-semibold text-ink">{startItem}</span>
+        –<span className="font-semibold text-ink">{endItem}</span> of{" "}
+        <span className="font-semibold text-ink">{totalItems}</span>
       </p>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           aria-label="Previous page"
-          className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#E8D5D8] bg-white px-3 text-xs font-medium text-[#242124] transition-colors hover:border-[#B91C35] hover:bg-[#FCEAEC]/50 disabled:cursor-not-allowed disabled:opacity-45"
+          className="btn btn-secondary btn-sm"
         >
           <ChevronLeftIcon className="h-3.5 w-3.5" />
           <span>Prev</span>
@@ -54,10 +54,10 @@ export function Pagination({
               type="button"
               onClick={() => onPageChange(page)}
               aria-current={isCurrent ? "page" : undefined}
-              className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 font-mono text-xs font-semibold transition-all duration-200 ${
                 isCurrent
-                  ? "bg-[#B91C35] text-white"
-                  : "border border-[#E8D5D8] bg-white text-[#242124] hover:border-[#B91C35] hover:bg-[#FCEAEC]/50"
+                  ? "scale-105 bg-crimson text-white shadow-[0_10px_22px_-12px_rgba(185,28,53,0.6)]"
+                  : "border border-[#E8D5D8] bg-white text-ink hover:-translate-y-px hover:border-crimson hover:bg-blush-soft hover:text-burgundy"
               }`}
             >
               {page}
@@ -70,7 +70,7 @@ export function Pagination({
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
           aria-label="Next page"
-          className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#E8D5D8] bg-white px-3 text-xs font-medium text-[#242124] transition-colors hover:border-[#B91C35] hover:bg-[#FCEAEC]/50 disabled:cursor-not-allowed disabled:opacity-45"
+          className="btn btn-secondary btn-sm"
         >
           <span>Next</span>
           <ChevronRightIcon className="h-3.5 w-3.5" />

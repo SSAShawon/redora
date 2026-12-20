@@ -10,7 +10,8 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FormInput } from "@/components/ui/FormInput";
 import { FormSelect } from "@/components/ui/FormSelect";
-import { CheckIcon, InfoIcon } from "@/components/ui/Icons";
+import { InfoIcon, PlusCircleIcon } from "@/components/ui/Icons";
+import { useToast } from "@/components/ui/ToastProvider";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
@@ -38,6 +39,7 @@ interface CreateRequestResponse {
 
 function CreateDonationRequestContent() {
   const { displayName, displayEmail } = useDashboardSession();
+  const toast = useToast();
 
   const [recipientName, setRecipientName] = useState("");
   const [districtId, setDistrictId] = useState("");
@@ -51,7 +53,6 @@ function CreateDonationRequestContent() {
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [createdId, setCreatedId] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableUpazilas = getUpazilasByDistrict(districtId);
@@ -131,7 +132,6 @@ function CreateDonationRequestContent() {
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setCreatedId(null);
-      setSubmitError("");
       return;
     }
 
@@ -142,7 +142,6 @@ function CreateDonationRequestContent() {
     }
 
     setErrors({});
-    setSubmitError("");
     setCreatedId(null);
     setIsSubmitting(true);
 
@@ -185,10 +184,15 @@ function CreateDonationRequestContent() {
 
       setCreatedId(requestId);
       resetForm();
+      toast.success(
+        "Donation request created",
+        "Your request has been saved to the REDORA database with Pending status."
+      );
     } catch (error) {
       console.error("Create donation request error:", error);
 
-      setSubmitError(
+      toast.error(
+        "Could not create request",
         error instanceof Error
           ? error.message
           : "Something went wrong. Please try again."
@@ -202,24 +206,33 @@ function CreateDonationRequestContent() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Donor Actions"
-        title="Create Blood Donation Request"
+        title="Create blood donation request"
         description="Submit a structured blood request with hospital location and timing details. New requests are saved to the REDORA database with Pending status."
+        actions={
+          <span className="rounded-full border border-mist bg-white px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-burgundy">
+            Pending on submit
+          </span>
+        }
       />
 
       {createdId ? (
         <div
           role="status"
-          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900"
+          className="animate-fade-up rounded-2xl border border-[#C9E9DA] bg-[#E9F7F0] p-5 text-sm text-[#0C5E42]"
         >
           <div className="flex items-start gap-3">
-            <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F7B54] text-white">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-4.5 w-4.5" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </span>
 
             <div>
-              <p className="font-bold">
+              <p className="font-semibold">
                 Donation Request Created Successfully!
               </p>
 
-              <p className="mt-1 text-xs leading-relaxed text-emerald-800">
+              <p className="mt-1 text-xs leading-relaxed text-[#0F7B54]/90">
                 Your request has been saved to the REDORA database with{" "}
                 <strong>Pending</strong> status.
               </p>
@@ -227,14 +240,14 @@ function CreateDonationRequestContent() {
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link
                   href="/dashboard/my-donation-requests"
-                  className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                  className="btn btn-success btn-sm"
                 >
                   View My Requests
                 </Link>
 
                 <Link
                   href={`/donation-requests/${createdId}`}
-                  className="rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                  className="btn btn-secondary btn-sm"
                 >
                   Open Public Request Page
                 </Link>
@@ -244,22 +257,13 @@ function CreateDonationRequestContent() {
         </div>
       ) : null}
 
-      {submitError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
-          {submitError}
-        </div>
-      ) : null}
-
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="rounded-3xl border border-[#F1D8DC] bg-white p-6 shadow-xs shadow-[#8F1830]/5 sm:p-8"
+        className="card rounded-3xl p-6 sm:p-8"
       >
-        <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-[#F1D8DC] bg-[#FFF8F7] p-3.5 text-xs text-[#77717A]">
-          <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+        <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-mist bg-ivory p-3.5 text-xs text-muted">
+          <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
 
           <span>
             Requester Name and Email are populated directly from your Better
@@ -431,12 +435,9 @@ function CreateDonationRequestContent() {
         </div>
 
         <div className="mt-5">
-          <label
-            htmlFor="req-message"
-            className="mb-1.5 block text-sm font-medium text-[#242124]"
-          >
+          <label htmlFor="req-message" className="field-label">
             Request Message{" "}
-            <span className="text-[#B91C35]" aria-hidden="true">
+            <span className="text-crimson" aria-hidden="true">
               *
             </span>
           </label>
@@ -458,34 +459,43 @@ function CreateDonationRequestContent() {
                 requestMessage: undefined,
               }));
             }}
-            className={`w-full rounded-xl border px-4 py-2.5 text-sm text-[#242124] outline-none transition focus:ring-2 ${
-              errors.requestMessage
-                ? "border-[#B91C35] bg-[#FFF8F7] focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                : "border-[#E8D5D8] bg-white focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-            }`}
+            className="input-field resize-y"
           />
 
           {errors.requestMessage ? (
             <p
               id="req-message-error"
-              className="mt-1.5 text-xs font-medium text-[#B91C35]"
+              className="mt-1.5 text-xs font-medium text-crimson"
             >
               {errors.requestMessage}
             </p>
           ) : null}
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 border-t border-[#F5E4E7] pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-[#77717A]">
+        <div className="mt-6 flex flex-col gap-3 border-t border-mist-soft pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted">
             Initial status will be set to <strong>Pending</strong>.
           </p>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-xl bg-[#B91C35] px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-[#B91C35]/20 transition-colors hover:bg-[#8F1830] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-primary btn-lg group disabled:opacity-60"
           >
-            {isSubmitting ? "Submitting..." : "Submit Donation Request"}
+            {isSubmitting ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/40 border-t-white"
+                />
+                Submitting…
+              </>
+            ) : (
+              <>
+                <PlusCircleIcon className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
+                <span>Submit Donation Request</span>
+              </>
+            )}
           </button>
         </div>
       </form>

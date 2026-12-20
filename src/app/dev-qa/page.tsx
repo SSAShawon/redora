@@ -26,17 +26,17 @@ export default function DevQaPage() {
 
   if (!isDev) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#FFF8F7] px-4">
-        <div className="max-w-md rounded-2xl border border-[#F1D8DC] bg-white p-8 text-center">
-          <h1 className="text-xl font-bold text-[#242124]">
+      <main className="flex min-h-screen items-center justify-center bg-ivory px-4">
+        <div className="max-w-md rounded-2xl border border-mist bg-white p-8 text-center">
+          <h1 className="text-xl font-bold text-ink">
             Development-Only QA Route
           </h1>
-          <p className="mt-2 text-sm text-[#77717A]">
+          <p className="mt-2 text-sm text-muted">
             This fixture launcher is disabled in production builds.
           </p>
           <Link
             href="/login"
-            className="mt-5 inline-flex rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white"
+            className="mt-5 inline-flex rounded-xl bg-crimson px-5 py-2.5 text-sm font-semibold text-white"
           >
             Go to Sign In
           </Link>
@@ -46,15 +46,15 @@ export default function DevQaPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#FFF8F7] px-4 py-12">
-      <div className="w-full max-w-lg rounded-3xl border border-[#F1D8DC] bg-white p-8 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#B91C35]">
+    <main className="flex min-h-screen items-center justify-center bg-ivory px-4 py-12">
+      <div className="w-full max-w-lg rounded-3xl border border-mist bg-white p-8 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-crimson">
           Controlled Development-Only Setup
         </p>
-        <h1 className="mt-2 text-2xl font-bold text-[#242124]">
+        <h1 className="mt-2 text-2xl font-bold text-ink">
           Dashboard Role UI QA Launcher
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#77717A]">
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           Launches a local development-only UI fixture in{" "}
           <code>sessionStorage</code> so Donor, Admin, and Volunteer views can
           be verified without modifying MongoDB or Better Auth records.
@@ -64,14 +64,14 @@ export default function DevQaPage() {
           <button
             type="button"
             onClick={() => launchRole("donor")}
-            className="rounded-xl bg-[#B91C35] px-4 py-3 text-sm font-semibold text-white hover:bg-[#8F1830]"
+            className="rounded-xl bg-crimson px-4 py-3 text-sm font-semibold text-white hover:bg-burgundy"
           >
             Test Donor UI
           </button>
           <button
             type="button"
             onClick={() => launchRole("admin")}
-            className="rounded-xl bg-[#8F1830] px-4 py-3 text-sm font-semibold text-white hover:bg-[#B91C35]"
+            className="rounded-xl bg-burgundy px-4 py-3 text-sm font-semibold text-white hover:bg-crimson"
           >
             Test Admin UI
           </button>
@@ -84,15 +84,15 @@ export default function DevQaPage() {
           </button>
         </div>
 
-        <div className="mt-6 flex items-center justify-between border-t border-[#F5E4E7] pt-4 text-xs">
+        <div className="mt-6 flex items-center justify-between border-t border-mist-soft pt-4 text-xs">
           <button
             type="button"
             onClick={clearFixture}
-            className="font-semibold text-[#B91C35] hover:underline"
+            className="font-semibold text-crimson hover:underline"
           >
             Clear Fixture &amp; Verify Redirect
           </button>
-          <Link href="/" className="font-semibold text-[#77717A] hover:underline">
+          <Link href="/" className="font-semibold text-muted hover:underline">
             Back to Home
           </Link>
         </div>

@@ -10,11 +10,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/ToastProvider";
 import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
 import {
   ArrowRightIcon,
-  CheckIcon,
   ClockIcon,
   DropletIcon,
   EyeIcon,
@@ -62,13 +62,21 @@ function mapRequest(item: ApiRequest): DashboardRequest {
   } as DashboardRequest;
 }
 
-function getRequestsFromResponse(payload: any): ApiRequest[] {
-  const data = payload?.data;
+function getRequestsFromResponse(payload: unknown): ApiRequest[] {
+  const root = payload as Record<string, unknown> | null | undefined;
+  const data = root?.data;
+  const dataRecord = data as Record<string, unknown> | null | undefined;
 
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.requests)) return data.requests;
-  if (Array.isArray(data?.data)) return data.data;
-  if (Array.isArray(payload?.requests)) return payload.requests;
+  const candidates: unknown[] = [
+    data,
+    dataRecord?.requests,
+    dataRecord?.data,
+    root?.requests,
+  ];
+
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) return candidate as ApiRequest[];
+  }
 
   return [];
 }
@@ -84,11 +92,11 @@ async function getApiError(response: Response) {
 
 export function VolunteerDashboardView() {
   const { displayName } = useDashboardSession();
+  const toast = useToast();
 
   const [requests, setRequests] = useState<DashboardRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [pageError, setPageError] = useState("");
-  const [feedback, setFeedback] = useState("");
   const [viewingRequest, setViewingRequest] =
     useState<DashboardRequest | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -131,7 +139,9 @@ export function VolunteerDashboardView() {
   }, []);
 
   useEffect(() => {
-    void fetchRequests();
+    // Start the loader from a microtask so its loading-state updates are not
+    // attributed to the effect body (react-hooks/set-state-in-effect).
+    queueMicrotask(() => void fetchRequests());
   }, [fetchRequests]);
 
   const counts = useMemo(
@@ -150,7 +160,6 @@ export function VolunteerDashboardView() {
   ) => {
     try {
       setUpdatingId(request.id);
-      setFeedback("");
 
       const response = await fetch(
         `${API_URL}/api/donation-requests/volunteer/${request.id}/status`,
@@ -170,13 +179,15 @@ export function VolunteerDashboardView() {
         throw new Error(await getApiError(response));
       }
 
-      setFeedback(
+      toast.success(
+        "Status updated",
         `"${request.recipientName}" status updated to ${nextStatus}.`
       );
 
       await fetchRequests();
     } catch (error) {
-      setFeedback(
+      toast.error(
+        "Status update failed",
         error instanceof Error
           ? error.message
           : "Failed to update request status."
@@ -192,10 +203,10 @@ export function VolunteerDashboardView() {
       header: "Recipient",
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#242124]">
+          <p className="font-semibold text-ink">
             {row.recipientName}
           </p>
-          <p className="text-xs text-[#77717A]">
+          <p className="text-xs text-muted">
             {row.hospitalName}
           </p>
         </div>
@@ -205,7 +216,7 @@ export function VolunteerDashboardView() {
       key: "bloodGroup",
       header: "Blood",
       render: (row) => (
-        <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-[#FCEAEC] px-2 text-xs font-bold text-[#8F1830]">
+        <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-blush px-2 text-xs font-bold text-burgundy">
           {row.bloodGroup}
         </span>
       ),
@@ -214,7 +225,7 @@ export function VolunteerDashboardView() {
       key: "location",
       header: "Location",
       render: (row) => (
-        <span className="whitespace-nowrap text-xs text-[#77717A]">
+        <span className="whitespace-nowrap text-xs text-muted">
           {row.upazila}, {row.district}
         </span>
       ),
@@ -232,7 +243,8 @@ export function VolunteerDashboardView() {
           <button
             type="button"
             onClick={() => setViewingRequest(row)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+            title="View request details"
+            className="btn btn-secondary btn-sm"
           >
             <EyeIcon className="h-3.5 w-3.5" />
             <span>View</span>
@@ -249,7 +261,7 @@ export function VolunteerDashboardView() {
                 void updateStatus(row, nextStatus);
               }
             }}
-            className="rounded-lg border border-[#E8D5D8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#242124] outline-none focus:border-[#B91C35] disabled:cursor-wait disabled:opacity-50"
+            className="input-field !w-auto !rounded-lg !px-2.5 !py-1.5 text-xs font-semibold disabled:cursor-wait disabled:opacity-50"
           >
             <option value="pending">Pending</option>
             <option value="inprogress">In Progress</option>
@@ -268,26 +280,26 @@ export function VolunteerDashboardView() {
         title={`Welcome, ${displayName}`}
         description="Monitor community blood donation requests and update request coordination statuses."
         badge={
-          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">
+          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wider text-indigo-800 uppercase">
             Volunteer View
           </span>
         }
         actions={
           <Link
             href="/dashboard/all-blood-donation-request"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#B91C35] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
+            className="btn btn-primary group"
           >
             <span>Open All Requests</span>
-            <ArrowRightIcon className="h-4 w-4" />
+            <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         }
       />
 
       <div
         role="status"
-        className="flex items-start gap-3 rounded-2xl border border-[#F1D8DC] bg-white p-4 text-xs text-[#77717A]"
+        className="flex items-start gap-3 rounded-2xl border border-mist bg-white px-4 py-3.5 text-xs text-muted"
       >
-        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
         <p>
           You can view all donation requests and update their statuses.
           Editing request details, deleting requests, managing users,
@@ -295,37 +307,17 @@ export function VolunteerDashboardView() {
         </p>
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
-        >
-          <span className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-emerald-700" />
-            {feedback}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setFeedback("")}
-            className="font-semibold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
       {pageError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-[#F0C4CB] bg-[#FDECEE] p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
         >
-          <p>{pageError}</p>
+          <span className="font-medium text-crimson">{pageError}</span>
 
           <button
             type="button"
             onClick={() => void fetchRequests()}
-            className="mt-3 font-semibold underline"
+            className="btn btn-secondary btn-sm shrink-0"
           >
             Try Again
           </button>
@@ -370,24 +362,24 @@ export function VolunteerDashboardView() {
       <section className="space-y-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-xl font-bold text-[#242124]">
+            <h2 className="display-heading text-xl">
               Recent Donation Requests
             </h2>
-            <p className="text-xs text-[#77717A]">
+            <p className="mt-1 text-xs text-muted">
               Showing up to 5 most recent platform requests.
             </p>
           </div>
 
           <Link
             href="/dashboard/all-blood-donation-request"
-            className="text-xs font-semibold text-[#B91C35] hover:underline"
+            className="link-underline self-start text-xs font-semibold text-crimson"
           >
             View All Requests
           </Link>
         </div>
 
         {isLoading ? (
-          <LoadingState />
+          <TableSkeleton rows={5} />
         ) : (
           <DataTable
             columns={columns}

@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import { RedoraDemoProvider } from "@/components/providers/RedoraDemoProvider";
+import { ToastProvider } from "@/components/ui/ToastProvider";
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: {
@@ -26,10 +20,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#FFF8F7] text-[#242124] selection:bg-[#FCEAEC] selection:text-[#8F1830]">
-        <RedoraDemoProvider>{children}</RedoraDemoProvider>
+      <body className="min-h-full flex flex-col">
+        <RedoraDemoProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </RedoraDemoProvider>
       </body>
     </html>
   );

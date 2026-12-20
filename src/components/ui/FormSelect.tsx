@@ -21,13 +21,10 @@ export function FormSelect({
 }: FormSelectProps) {
   return (
     <div className={className}>
-      <label
-        htmlFor={id}
-        className="mb-1.5 block text-sm font-medium text-[#242124]"
-      >
+      <label htmlFor={id} className="field-label">
         {label}
         {required ? (
-          <span className="ml-1 text-[#B91C35]" aria-hidden="true">
+          <span className="ml-1 text-crimson" aria-hidden="true">
             *
           </span>
         ) : null}
@@ -38,11 +35,7 @@ export function FormSelect({
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#242124] outline-none transition focus:ring-2 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-[#77717A] ${
-          error
-            ? "border-[#B91C35] focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-            : "border-[#E8D5D8] focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-        }`}
+        className="input-field"
         {...props}
       >
         {placeholderOption !== undefined ? (
@@ -56,7 +49,10 @@ export function FormSelect({
       </select>
 
       {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-xs font-medium text-[#B91C35]">
+        <p
+          id={`${id}-error`}
+          className="mt-1.5 text-xs font-medium text-crimson"
+        >
           {error}
         </p>
       ) : null}

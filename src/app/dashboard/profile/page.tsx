@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -17,8 +16,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { FormInput } from "@/components/ui/FormInput";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useToast } from "@/components/ui/ToastProvider";
 import {
-  CheckIcon,
   InfoIcon,
   PencilIcon,
   UserIcon,
@@ -49,6 +48,7 @@ function ProfilePageContent() {
     displayUpazila,
     displayAvatarUrl,
   } = useDashboardSession();
+  const toast = useToast();
 
   const { refetch } = authClient.useSession();
 
@@ -73,7 +73,6 @@ function ProfilePageContent() {
   );
 
   const [error, setError] = useState("");
-  const [savedNotice, setSavedNotice] = useState(false);
 
   const currentName = profile?.name ?? displayName;
   const currentEmail = profile?.email ?? displayEmail;
@@ -152,7 +151,6 @@ function ProfilePageContent() {
     setUpazilaInput(currentUpazila);
     setAvatarPreview(currentAvatar);
     setError("");
-    setSavedNotice(false);
     setEditing(true);
   };
 
@@ -210,7 +208,11 @@ function ProfilePageContent() {
 
     setSaving(true);
     setError("");
-    setSavedNotice(false);
+
+    const saveToastId = toast.loading(
+      "Saving profile",
+      "Updating your account information…"
+    );
 
     try {
       const response = await fetch(`${API_URL}/api/profile`, {
@@ -257,23 +259,34 @@ function ProfilePageContent() {
       setUpazilaInput(updatedProfile.upazila);
 
       setEditing(false);
-      setSavedNotice(true);
+      toast.update(saveToastId, {
+        type: "success",
+        title: "Profile updated",
+        message:
+          "Your profile information has been saved and your session refreshed.",
+        duration: 5000,
+      });
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong while updating your profile."
-      );
+      toast.update(saveToastId, {
+        type: "error",
+        title: "Profile update failed",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Something went wrong while updating your profile.",
+      });
     } finally {
       setSaving(false);
     }
   };
 
+  const avatarSource = editing ? avatarPreview : currentAvatar;
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Account Profile"
-        title="My Profile"
+        title="My profile"
         description="Manage your personal information and account details."
         badge={<StatusBadge status={effectiveRole} />}
         actions={
@@ -282,99 +295,88 @@ function ProfilePageContent() {
               type="button"
               onClick={handleStartEdit}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#B91C35] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary group disabled:opacity-50"
             >
-              <PencilIcon className="h-4 w-4" />
+              <PencilIcon className="h-4 w-4 transition-transform duration-300 group-hover:rotate-[-12deg]" />
               <span>Edit Profile</span>
             </button>
           ) : null
         }
       />
 
-      {savedNotice ? (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-xs text-green-900"
-        >
-          <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-green-700" />
-          <div>
-            <p className="font-bold">
-              Profile Updated Successfully!
-            </p>
-            <p className="mt-0.5 leading-relaxed">
-              Your profile information has been saved to the database.
-              Your dashboard session has also been refreshed.
-            </p>
-          </div>
-        </div>
-      ) : null}
-
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Summary Card */}
-        <section className="rounded-3xl border border-[#F1D8DC] bg-white p-6 text-center shadow-xs shadow-[#8F1830]/5 lg:col-span-4">
-          <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#F1D8DC] bg-[#FCEAEC] text-3xl font-bold text-[#8F1830]">
-            {(editing ? avatarPreview : currentAvatar) ? (
+        {/* ── Summary card ── */}
+        <section className="card relative overflow-hidden p-6 text-center lg:col-span-4">
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-blush to-transparent"
+          />
+
+          <div className="relative mx-auto mt-4 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-blush text-3xl font-bold text-burgundy shadow-[0_16px_36px_-18px_rgba(143,24,48,0.45)]">
+            {avatarSource ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={(editing ? avatarPreview : currentAvatar) ?? ""}
+                src={avatarSource ?? ""}
                 alt={currentName}
                 className="h-full w-full object-cover"
               />
             ) : currentName ? (
-              currentName.charAt(0).toUpperCase()
+              <span className="font-display">
+                {currentName.charAt(0).toUpperCase()}
+              </span>
             ) : (
               <UserIcon className="h-10 w-10" />
             )}
           </div>
 
-          <h2 className="mt-4 text-xl font-bold text-[#242124]">
+          <h2 className="font-display relative mt-4 text-xl font-semibold tracking-tight text-ink">
             {currentName}
           </h2>
 
-          <p className="mt-1 text-xs text-[#77717A]">
+          <p className="relative mt-1 text-xs text-muted">
             {currentEmail}
           </p>
 
-          <div className="mt-4 flex items-center justify-center gap-2">
+          <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2">
             <StatusBadge status={effectiveRole} />
-            <span className="rounded-full bg-[#B91C35] px-2.5 py-0.5 text-xs font-bold text-white">
+            <span className="font-display rounded-full bg-crimson px-2.5 py-0.5 text-xs font-semibold text-white">
               {currentBloodGroup}
             </span>
           </div>
 
-          <dl className="mt-6 space-y-2 border-t border-[#F5E4E7] pt-5 text-left text-xs">
+          <dl className="relative mt-6 space-y-2.5 border-t border-mist-soft pt-5 text-left text-xs">
             <div className="flex justify-between gap-2">
-              <dt className="text-[#77717A]">Role</dt>
-              <dd className="font-semibold text-[#242124]">
+              <dt className="text-muted">Role</dt>
+              <dd className="font-semibold text-ink">
                 {getRoleLabel(effectiveRole)}
               </dd>
             </div>
 
             <div className="flex justify-between gap-2">
-              <dt className="text-[#77717A]">District</dt>
-              <dd className="font-semibold text-[#242124]">
+              <dt className="text-muted">District</dt>
+              <dd className="font-semibold text-ink">
                 {currentDistrict}
               </dd>
             </div>
 
             <div className="flex justify-between gap-2">
-              <dt className="text-[#77717A]">Upazila</dt>
-              <dd className="font-semibold text-[#242124]">
+              <dt className="text-muted">Upazila</dt>
+              <dd className="font-semibold text-ink">
                 {currentUpazila}
               </dd>
             </div>
           </dl>
         </section>
 
-        {/* Details / Edit Form */}
-        <section className="rounded-3xl border border-[#F1D8DC] bg-white p-6 shadow-xs shadow-[#8F1830]/5 sm:p-8 lg:col-span-8">
+        {/* ── Details / edit form ── */}
+        <section className="card p-6 sm:p-8 lg:col-span-8">
           <form onSubmit={handleSave} noValidate className="space-y-5">
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#F1D8DC] bg-[#FFF8F7] p-3.5 text-xs text-[#77717A]">
-              <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-mist bg-ivory p-3.5 text-xs text-muted">
+              <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
               <span>
-                Email and Workspace Role are read-only. Your name,
-                blood group, district and upazila are saved directly
-                to your account.
+                Email and Workspace Role are read-only. Your name, blood
+                group, district and upazila are saved directly to your
+                account.
               </span>
             </div>
 
@@ -382,7 +384,7 @@ function ProfilePageContent() {
               <div>
                 <label
                   htmlFor="profile-avatar-upload"
-                  className="mb-1.5 block text-sm font-medium text-[#242124]"
+                  className="field-label"
                 >
                   Avatar Preview
                 </label>
@@ -392,12 +394,12 @@ function ProfilePageContent() {
                   type="file"
                   accept="image/*"
                   onChange={handleAvatarChange}
-                  className="w-full rounded-xl border border-[#E8D5D8] px-3 py-2 text-xs text-[#77717A] file:mr-3 file:rounded-lg file:border-0 file:bg-[#FCEAEC] file:px-3 file:py-1.5 file:font-semibold file:text-[#8F1830]"
+                  className="input-field text-xs file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blush file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-burgundy hover:file:bg-mist"
                 />
 
-                <p className="mt-1.5 text-xs text-[#77717A]">
-                  Avatar changes are preview-only. Permanent avatar
-                  upload is not configured yet.
+                <p className="mt-1.5 text-xs text-muted">
+                  Avatar changes are preview-only. Permanent avatar upload
+                  is not configured yet.
                 </p>
               </div>
             ) : null}
@@ -427,9 +429,7 @@ function ProfilePageContent() {
                   required
                   value={bloodGroupInput}
                   placeholderOption="Select blood group"
-                  onChange={(e) =>
-                    setBloodGroupInput(e.target.value)
-                  }
+                  onChange={(e) => setBloodGroupInput(e.target.value)}
                   options={BLOOD_GROUPS.map((g) => ({
                     value: g,
                     label: g,
@@ -480,9 +480,7 @@ function ProfilePageContent() {
                         ? "Select upazila"
                         : "Select district first"
                     }
-                    onChange={(e) =>
-                      setUpazilaInput(e.target.value)
-                    }
+                    onChange={(e) => setUpazilaInput(e.target.value)}
                     options={availableUpazilas.map((u) => ({
                       value: u.name,
                       label: `${u.name} — ${u.bn_name}`,
@@ -511,19 +509,19 @@ function ProfilePageContent() {
             {error ? (
               <p
                 role="alert"
-                className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-[#B91C35]"
+                className="rounded-xl border border-[#F0C4CB] bg-[#FDECEE] px-4 py-2.5 text-xs font-medium text-crimson"
               >
                 {error}
               </p>
             ) : null}
 
             {editing ? (
-              <div className="flex flex-col-reverse gap-2.5 border-t border-[#F5E4E7] pt-4 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-mist-soft pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={handleCancel}
                   disabled={saving}
-                  className="rounded-xl border border-[#E8D5D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#242124] hover:bg-[#FFF8F7] disabled:opacity-50"
+                  className="btn btn-secondary disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -531,9 +529,19 @@ function ProfilePageContent() {
                 <button
                   type="submit"
                   disabled={saving || loading}
-                  className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-primary disabled:opacity-60"
                 >
-                  {saving ? "Saving..." : "Save Changes"}
+                  {saving ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/40 border-t-white"
+                      />
+                      Saving…
+                    </>
+                  ) : (
+                    "Save Changes"
+                  )}
                 </button>
               </div>
             ) : null}

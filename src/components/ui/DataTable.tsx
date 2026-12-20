@@ -25,16 +25,16 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#F1D8DC] bg-white shadow-xs shadow-[#8F1830]/5">
+    <div className="card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-[#F5E4E7] text-left text-sm">
-          <thead className="bg-[#FFF8F7]">
-            <tr>
+        <table className="min-w-full divide-y divide-mist-soft text-left text-sm">
+          <thead>
+            <tr className="bg-ivory-deep/70">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   scope="col"
-                  className={`px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#77717A] whitespace-nowrap ${
+                  className={`px-4 py-3.5 font-mono text-[0.6875rem] font-semibold tracking-[0.12em] text-muted uppercase whitespace-nowrap ${
                     col.className ?? ""
                   }`}
                 >
@@ -43,16 +43,16 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F5E4E7] bg-white">
+          <tbody className="divide-y divide-mist-soft bg-white">
             {data.map((row) => (
               <tr
                 key={rowKey(row)}
-                className="transition-colors hover:bg-[#FFF8F7]/65"
+                className="group transition-colors duration-200 hover:bg-blush-soft/70"
               >
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3.5 align-middle text-[#242124] ${
+                    className={`px-4 py-3.5 align-middle text-ink transition-colors duration-200 ${
                       col.className ?? ""
                     }`}
                   >

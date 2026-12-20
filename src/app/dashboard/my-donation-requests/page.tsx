@@ -13,12 +13,12 @@ import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/ToastProvider";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
 import { EditRequestModal } from "@/components/dashboard/EditRequestModal";
 import {
-  CheckIcon,
   EyeIcon,
   PencilIcon,
   PlusCircleIcon,
@@ -133,11 +133,10 @@ async function fetchRequestPage(page: number) {
 }
 
 function MyDonationRequestsContent() {
+  const toast = useToast();
   const [myRequests, setMyRequests] = useState<DashboardRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [pageError, setPageError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [feedback, setFeedback] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -194,16 +193,15 @@ function MyDonationRequestsContent() {
   }, []);
 
   useEffect(() => {
-    void fetchMyRequests();
+    // Start the loader from a microtask so its loading-state updates are not
+    // attributed to the effect body (react-hooks/set-state-in-effect).
+    queueMicrotask(() => void fetchMyRequests());
   }, [fetchMyRequests]);
 
   const handleUpdateRequest = async (
     id: string,
     input: UpdateRequestInput
   ) => {
-    setActionError("");
-    setFeedback("");
-
     try {
       const response = await fetch(
         `${API_URL}/api/donation-requests/${id}`,
@@ -222,11 +220,15 @@ function MyDonationRequestsContent() {
       }
 
       setEditingRequest(null);
-      setFeedback("Donation request updated successfully.");
+      toast.success(
+        "Request updated",
+        "Donation request updated successfully."
+      );
 
       await fetchMyRequests();
     } catch (error) {
-      setActionError(
+      toast.error(
+        "Update failed",
         error instanceof Error
           ? error.message
           : "Failed to update donation request."
@@ -238,8 +240,6 @@ function MyDonationRequestsContent() {
     if (!deletingRequest || isDeleting) return;
 
     setIsDeleting(true);
-    setActionError("");
-    setFeedback("");
 
     try {
       const requestToDelete = deletingRequest;
@@ -261,11 +261,13 @@ function MyDonationRequestsContent() {
       );
 
       setDeletingRequest(null);
-      setFeedback(
+      toast.success(
+        "Request deleted",
         `Deleted "${requestToDelete.recipientName}" successfully.`
       );
     } catch (error) {
-      setActionError(
+      toast.error(
+        "Delete failed",
         error instanceof Error ? error.message : "Failed to delete request."
       );
     } finally {
@@ -277,9 +279,6 @@ function MyDonationRequestsContent() {
     request: DashboardRequest,
     status: "done" | "canceled"
   ) => {
-    setActionError("");
-    setFeedback("");
-
     try {
       const response = await fetch(
         `${API_URL}/api/donation-requests/${request.id}/status`,
@@ -303,13 +302,15 @@ function MyDonationRequestsContent() {
         )
       );
 
-      setFeedback(
+      toast.success(
+        "Status updated",
         `"${request.recipientName}" marked as ${
           status === "done" ? "Done" : "Canceled"
         } successfully.`
       );
     } catch (error) {
-      setActionError(
+      toast.error(
+        "Status update failed",
         error instanceof Error
           ? error.message
           : "Failed to update donation status."
@@ -366,8 +367,8 @@ function MyDonationRequestsContent() {
       header: "Recipient & Hospital",
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#242124]">{row.recipientName}</p>
-          <p className="text-xs text-[#77717A]">{row.hospitalName}</p>
+          <p className="font-semibold text-ink">{row.recipientName}</p>
+          <p className="text-xs text-muted">{row.hospitalName}</p>
         </div>
       ),
     },
@@ -375,7 +376,7 @@ function MyDonationRequestsContent() {
       key: "location",
       header: "Location",
       render: (row) => (
-        <span className="whitespace-nowrap text-xs text-[#77717A]">
+        <span className="whitespace-nowrap text-xs text-muted">
           {row.upazila}, {row.district}
         </span>
       ),
@@ -384,7 +385,7 @@ function MyDonationRequestsContent() {
       key: "blood",
       header: "Blood",
       render: (row) => (
-        <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-[#FCEAEC] px-2 text-xs font-bold text-[#8F1830]">
+        <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-blush px-2 text-xs font-bold text-burgundy">
           {row.bloodGroup}
         </span>
       ),
@@ -394,8 +395,8 @@ function MyDonationRequestsContent() {
       header: "Date & Time",
       render: (row) => (
         <div className="whitespace-nowrap text-xs">
-          <p className="font-medium text-[#242124]">{row.donationDate}</p>
-          <p className="text-[#77717A]">{row.donationTime}</p>
+          <p className="font-medium text-ink">{row.donationDate}</p>
+          <p className="text-muted">{row.donationTime}</p>
         </div>
       ),
     },
@@ -411,10 +412,10 @@ function MyDonationRequestsContent() {
         <div className="min-w-36 text-xs">
           {row.status === "inprogress" && row.donorName ? (
             <>
-              <p className="font-semibold text-[#242124]">
+              <p className="font-semibold text-ink">
                 {row.donorName}
               </p>
-              <p className="text-[#77717A]">
+              <p className="text-muted">
                 {row.donorEmail || "Email unavailable"}
               </p>
             </>
@@ -432,7 +433,8 @@ function MyDonationRequestsContent() {
           <button
             type="button"
             onClick={() => setViewingRequest(row)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+            title="View request details"
+            className="btn btn-secondary btn-sm"
           >
             <EyeIcon className="h-3.5 w-3.5" />
             <span>View</span>
@@ -441,7 +443,8 @@ function MyDonationRequestsContent() {
           <button
             type="button"
             onClick={() => setEditingRequest(row)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+            title="Edit request"
+            className="btn btn-secondary btn-sm"
           >
             <PencilIcon className="h-3.5 w-3.5" />
             <span>Edit</span>
@@ -450,7 +453,8 @@ function MyDonationRequestsContent() {
           <button
             type="button"
             onClick={() => setDeletingRequest(row)}
-            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1.5 text-xs font-medium text-[#B91C35] hover:bg-[#B91C35] hover:text-white"
+            title="Delete request"
+            className="btn btn-danger btn-sm"
           >
             <TrashIcon className="h-3.5 w-3.5" />
             <span>Delete</span>
@@ -461,7 +465,7 @@ function MyDonationRequestsContent() {
               <button
                 type="button"
                 onClick={() => void handleStatusUpdate(row, "done")}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="btn btn-success btn-sm"
               >
                 Done
               </button>
@@ -469,7 +473,7 @@ function MyDonationRequestsContent() {
               <button
                 type="button"
                 onClick={() => void handleStatusUpdate(row, "canceled")}
-                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+                className="btn btn-secondary btn-sm"
               >
                 Cancel
               </button>
@@ -487,50 +491,19 @@ function MyDonationRequestsContent() {
         title="My Donation Requests"
         description="View and manage the blood donation requests you have created."
         badge={
-          <span className="rounded-full border border-[#F1D8DC] bg-white px-3 py-1 text-xs font-semibold text-[#8F1830]">
+          <span className="rounded-full border border-mist bg-white px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-burgundy">
             {myRequests.length} Records
           </span>
         }
         actions={
-          <Link
-            href="/dashboard/create-donation-request"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#B91C35] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
-          >
+          <Link href="/dashboard/create-donation-request" className="btn btn-primary">
             <PlusCircleIcon className="h-4 w-4" />
             <span>Create Request</span>
           </Link>
         }
       />
 
-      {feedback && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
-        >
-          <span className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-emerald-700" />
-            {feedback}
-          </span>
-          <button
-            type="button"
-            onClick={() => setFeedback("")}
-            className="font-semibold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {actionError && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C35]"
-        >
-          {actionError}
-        </div>
-      )}
-
-      <div className="grid gap-4 rounded-2xl border border-[#F1D8DC] bg-white p-5 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-12">
         <SearchInput
           id="my-requests-search"
           label="Search"
@@ -580,14 +553,17 @@ function MyDonationRequestsContent() {
       </div>
 
       {isLoading ? (
-        <LoadingState />
+        <TableSkeleton rows={5} />
       ) : pageError ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="text-sm font-medium text-[#B91C35]">{pageError}</p>
+        <div
+          role="alert"
+          className="rounded-3xl border border-[#F0C4CB] bg-white p-6 text-center shadow-[var(--shadow-card)]"
+        >
+          <p className="text-sm font-medium text-crimson">{pageError}</p>
           <button
             type="button"
             onClick={() => void fetchMyRequests()}
-            className="mt-3 rounded-xl bg-[#B91C35] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8F1830]"
+            className="btn btn-primary mt-4"
           >
             Try Again
           </button>
@@ -605,7 +581,7 @@ function MyDonationRequestsContent() {
                 action={
                   <Link
                     href="/dashboard/create-donation-request"
-                    className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
+                    className="btn btn-primary"
                   >
                     Create Donation Request
                   </Link>

@@ -29,8 +29,12 @@ export function Modal({
       }
     };
 
+    document.documentElement.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.documentElement.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -45,22 +49,22 @@ export function Modal({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-[#242124]/45 backdrop-blur-xs"
+        className="animate-fade-in fixed inset-0 bg-ink/45 backdrop-blur-[3px]"
       />
 
       <div
-        className={`relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-[#F1D8DC] bg-white p-6 shadow-2xl shadow-[#8F1830]/15 ${maxWidthClass}`}
+        className={`animate-scale-in relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-3xl border border-mist bg-white shadow-[var(--shadow-pop)] ${maxWidthClass}`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#F5E4E7] pb-4">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 rounded-t-3xl border-b border-mist-soft bg-white/95 px-6 pt-6 pb-4 backdrop-blur-sm">
           <div>
             <h2
               id="modal-title"
-              className="text-lg font-bold tracking-tight text-[#242124]"
+              className="display-heading text-xl sm:text-2xl"
             >
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-xs leading-relaxed text-[#77717A]">
+              <p className="mt-1.5 text-xs leading-relaxed text-muted">
                 {description}
               </p>
             ) : null}
@@ -70,13 +74,13 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg border border-[#F1D8DC] p-1.5 text-[#77717A] transition-colors hover:bg-[#FCEAEC] hover:text-[#8F1830]"
+            className="-mr-1.5 -mt-1 shrink-0 rounded-xl border border-mist-soft p-2 text-muted transition-all duration-200 hover:rotate-90 hover:border-mist hover:bg-blush hover:text-burgundy"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-5">{children}</div>
+        <div className="px-6 pt-5 pb-6">{children}</div>
       </div>
     </div>
   );
