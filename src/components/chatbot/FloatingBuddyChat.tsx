@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Heart, Maximize2, Moon, Sun, X } from "lucide-react";
@@ -13,7 +13,7 @@ import { useBuddyChat } from "@/lib/use-buddy-chat";
 
 const IDLE_AFTER_REPLY_MS = 3200;
 
-export function FloatingBuddyChat() {
+function FloatingBuddyChatContent() {
   const pathname = usePathname();
   const {
     messages,
@@ -277,5 +277,13 @@ export function FloatingBuddyChat() {
         </button>
       )}
     </div>
+  );
+}
+
+export function FloatingBuddyChat() {
+  return (
+    <Suspense fallback={null}>
+      <FloatingBuddyChatContent />
+    </Suspense>
   );
 }

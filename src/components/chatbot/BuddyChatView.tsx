@@ -303,9 +303,10 @@ export function BuddyChatView({
         aria-label="Conversation with Buddy"
         className={`min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-3.5 py-4 sm:px-4 ${theme.thread}`}
       >
-        {messages.map((message) => {
+        {messages.map((message, index) => {
           const isUser = message.role === "user";
           const isError = message.kind === "error";
+          const canRetry = isError && index === messages.length - 1;
 
           return (
             <div
@@ -341,15 +342,17 @@ export function BuddyChatView({
                 {isError ? (
                   <div>
                     <p className="break-words">{message.content}</p>
-                    <button
-                      type="button"
-                      onClick={() => void onRetry()}
-                      disabled={isSending}
-                      className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${theme.retryButton}`}
-                    >
-                      <RotateCw className="h-3 w-3" />
-                      Try again
-                    </button>
+                    {canRetry ? (
+                      <button
+                        type="button"
+                        onClick={() => void onRetry()}
+                        disabled={isSending}
+                        className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${theme.retryButton}`}
+                      >
+                        <RotateCw className="h-3 w-3" />
+                        Try again
+                      </button>
+                    ) : null}
                   </div>
                 ) : (
                   <FormattedBuddyText text={message.content} />
