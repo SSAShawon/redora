@@ -155,6 +155,11 @@ function NavbarContent() {
       ? rawUserImage
       : null;
 
+  // The Funding page is private, so only show its link to signed-in users.
+  const visibleNavLinks = user
+    ? NAV_LINKS
+    : NAV_LINKS.filter((item) => item.href !== "/funding");
+
   return (
     <header
       className={`sticky top-0 z-50 w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -188,7 +193,7 @@ function NavbarContent() {
           aria-label="Main navigation"
           className="hidden items-center gap-1 lg:flex"
         >
-          {NAV_LINKS.map((item) => {
+          {visibleNavLinks.map((item) => {
             const active = isNavItemActive(item.href);
             return (
               <Link
@@ -326,7 +331,7 @@ function NavbarContent() {
             aria-label="Mobile navigation"
             className="flex flex-col space-y-1"
           >
-            {NAV_LINKS.map((item) => {
+            {visibleNavLinks.map((item) => {
               const active = isNavItemActive(item.href);
               return (
                 <Link
