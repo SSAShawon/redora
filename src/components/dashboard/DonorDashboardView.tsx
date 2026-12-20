@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { DemoDonationRequest } from "@/lib/mock-data/donations";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -11,9 +12,6 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
-import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
-import { EditRequestModal } from "@/components/dashboard/EditRequestModal";
-import type { UpdateRequestInput } from "@/components/providers/RedoraDemoProvider";
 import {
   ArrowRightIcon,
   ClockIcon,
@@ -114,17 +112,12 @@ export function DonorDashboardView() {
     displayDistrict,
     displayUpazila,
   } = useDashboardSession();
+  const router = useRouter();
   const toast = useToast();
 
   const [requests, setRequests] = useState<DashboardDonationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const [viewingRequest, setViewingRequest] =
-    useState<DashboardDonationRequest | null>(null);
-
-  const [editingRequest, setEditingRequest] =
-    useState<DashboardDonationRequest | null>(null);
 
   const [deletingRequest, setDeletingRequest] =
     useState<DashboardDonationRequest | null>(null);
@@ -214,40 +207,6 @@ export function DonorDashboardView() {
       toast.error(
         "Status update failed",
         err instanceof Error ? err.message : "Failed to update status."
-      );
-    }
-  };
-
-  const saveRequest = async (
-    id: string,
-    input: UpdateRequestInput
-  ) => {
-    try {
-      const response = await fetch(
-        `${API_URL}/api/donation-requests/${id}`,
-        {
-          method: "PATCH",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(input),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(await getErrorMessage(response));
-      }
-
-      setEditingRequest(null);
-      toast.success(
-        "Request updated",
-        "Your donation request was updated successfully."
-      );
-
-      await fetchRequests();
-    } catch (err) {
-      toast.error(
-        "Update failed",
-        err instanceof Error ? err.message : "Failed to update request."
       );
     }
   };
@@ -352,7 +311,9 @@ export function DonorDashboardView() {
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setViewingRequest(row)}
+            onClick={() =>
+              router.push(`/donation-requests/${row.id}?from=dashboard`)
+            }
             title="View request details"
             className="btn btn-secondary btn-sm"
           >
@@ -362,7 +323,9 @@ export function DonorDashboardView() {
 
           <button
             type="button"
-            onClick={() => setEditingRequest(row)}
+            onClick={() =>
+              router.push(`/dashboard/edit-donation-request/${row.id}`)
+            }
             title="Edit request"
             className="btn btn-secondary btn-sm"
           >
@@ -520,17 +483,6 @@ export function DonorDashboardView() {
           )}
         </section>
       )}
-
-      <RequestDetailModal
-        request={viewingRequest}
-        onClose={() => setViewingRequest(null)}
-      />
-
-      <EditRequestModal
-        request={editingRequest}
-        onClose={() => setEditingRequest(null)}
-        onSave={saveRequest}
-      />
 
       <ConfirmationModal
         open={Boolean(deletingRequest)}

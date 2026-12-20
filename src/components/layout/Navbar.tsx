@@ -1,15 +1,45 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { NAV_LINKS } from "@/lib/homepage-data";
 import {
+  ChevronDownIcon,
   CloseIcon,
+  LayoutDashboardIcon,
+  LogOutIcon,
   MenuIcon,
   RedoraLogoMark,
 } from "@/components/ui/Icons";
+
+function NavbarAvatar({
+  image,
+  name,
+  className = "h-8 w-8",
+}: {
+  image: string | null;
+  name: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-blush text-xs font-bold text-burgundy ${className}`}
+    >
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image}
+          alt={`${name || "User"} avatar`}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span>{(name || "D").charAt(0).toUpperCase()}</span>
+      )}
+    </span>
+  );
+}
 
 function NavbarContent() {
   const pathname = usePathname();
@@ -17,9 +47,11 @@ function NavbarContent() {
   const { data: session, isPending } = authClient.useSession();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [activeHash, setActiveHash] = useState("");
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -55,6 +87,33 @@ function NavbarContent() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    if (!userMenuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        userMenuRef.current &&
+        !userMenuRef.current.contains(event.target as Node)
+      ) {
+        setUserMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setUserMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [userMenuOpen]);
+
   const isNavItemActive = (href: string) => {
     if (href === "/#contact") {
       return pathname === "/" && activeHash === "#contact";
@@ -80,6 +139,7 @@ function NavbarContent() {
     try {
       await authClient.signOut();
       setMobileMenuOpen(false);
+      setUserMenuOpen(false);
       router.refresh();
     } catch (error) {
       console.error("Sign out error:", error);
@@ -89,6 +149,11 @@ function NavbarContent() {
   };
 
   const user = session?.user;
+  const rawUserImage = user ? (user as { image?: unknown }).image : null;
+  const userAvatarUrl =
+    typeof rawUserImage === "string" && rawUserImage.trim()
+      ? rawUserImage
+      : null;
 
   return (
     <header
@@ -154,14 +219,16 @@ function NavbarContent() {
               <span className="skeleton h-9 w-28 rounded-lg" />
             </div>
           ) : user ? (
-            <div className="flex items-center gap-2.5">
-              <Link
-                href="/dashboard"
-                className="group flex items-center gap-2 rounded-full border border-mist bg-white py-1.5 pr-2 pl-1.5 text-xs font-medium text-ink transition-all duration-200 hover:border-crimson hover:shadow-[0_8px_20px_-14px_rgba(185,28,53,0.5)]"
+            <div ref={userMenuRef} className="relative flex items-center">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                aria-label="Open user menu"
+                className="flex items-center gap-2 rounded-full border border-mist bg-white py-1 pr-2.5 pl-1 text-sm font-medium text-ink transition-all duration-200 hover:border-crimson hover:shadow-[0_8px_20px_-14px_rgba(185,28,53,0.5)]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blush text-[0.6875rem] font-bold text-burgundy transition-colors duration-200 group-hover:bg-crimson group-hover:text-white">
-                  {user.name ? user.name.charAt(0).toUpperCase() : "D"}
-                </span>
+                <NavbarAvatar image={userAvatarUrl} name={user.name || "Donor"} />
                 <span className="max-w-[120px] truncate">
                   {user.name || "Donor"}
                 </span>
@@ -170,27 +237,48 @@ function NavbarContent() {
                     {user.bloodGroup}
                   </span>
                 ) : null}
-              </Link>
-
-              <Link
-                href="/dashboard"
-                className={`btn btn-sm ${
-                  pathname.startsWith("/dashboard")
-                    ? "btn-primary"
-                    : "btn-primary"
-                }`}
-              >
-                Dashboard
-              </Link>
-
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={signingOut}
-                className="btn btn-secondary btn-sm"
-              >
-                {signingOut ? "Logging out…" : "Logout"}
+                <ChevronDownIcon
+                  className={`h-4 w-4 text-muted transition-transform duration-200 ${
+                    userMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
+
+              {userMenuOpen ? (
+                <div
+                  role="menu"
+                  aria-label="User menu"
+                  className="animate-fade-up absolute top-[calc(100%+0.5rem)] right-0 z-50 w-56 overflow-hidden rounded-2xl border border-mist bg-white p-1.5 shadow-[0_24px_48px_-24px_rgba(74,12,26,0.45)]"
+                >
+                  <div className="border-b border-mist-soft px-3 pt-1.5 pb-2.5">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {user.name || "REDORA Member"}
+                    </p>
+                    <p className="truncate text-xs text-muted">{user.email}</p>
+                  </div>
+
+                  <Link
+                    href="/dashboard"
+                    role="menuitem"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:bg-blush-soft hover:text-burgundy"
+                  >
+                    <LayoutDashboardIcon className="h-4 w-4 text-crimson" />
+                    <span>Dashboard</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => void handleSignOut()}
+                    disabled={signingOut}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-crimson transition-colors duration-200 hover:bg-blush-soft disabled:opacity-50"
+                  >
+                    <LogOutIcon className="h-4 w-4" />
+                    <span>{signingOut ? "Logging out…" : "Logout"}</span>
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="flex items-center gap-2.5">
@@ -266,12 +354,23 @@ function NavbarContent() {
               </div>
             ) : user ? (
               <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between rounded-xl border border-mist bg-white px-4 py-2.5 text-sm">
-                  <span className="truncate font-medium text-ink">
-                    Signed in as {user.name || "Donor"}
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-mist bg-white px-4 py-2.5 text-sm">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <NavbarAvatar
+                      image={userAvatarUrl}
+                      name={user.name || "Donor"}
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-ink">
+                        {user.name || "Donor"}
+                      </span>
+                      <span className="block truncate text-xs text-muted">
+                        {user.email}
+                      </span>
+                    </span>
                   </span>
                   {user.bloodGroup ? (
-                    <span className="rounded-full bg-crimson px-2 py-0.5 font-mono text-xs font-bold text-white">
+                    <span className="shrink-0 rounded-full bg-crimson px-2 py-0.5 font-mono text-xs font-bold text-white">
                       {user.bloodGroup}
                     </span>
                   ) : null}

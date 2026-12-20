@@ -28,6 +28,14 @@ export interface WorkflowStep {
   detail: string;
 }
 
+export const CONTACT_INFO = {
+  email: "support@redora.org",
+  phone: "+880 1712-345678",
+  phoneHref: "tel:+8801712345678",
+  hours: "Saturday – Thursday, 9:00 AM – 9:00 PM",
+  coverage: "Districts & Upazilas nationwide",
+} as const;
+
 export const NAV_LINKS: NavLinkItem[] = [
   { label: "Home", href: "/" },
   { label: "Donation Requests", href: "/donation-requests" },

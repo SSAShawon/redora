@@ -38,6 +38,7 @@ interface DashboardStats {
   totalVolunteers: number;
   totalAdmins: number;
   totalRequests: number;
+  totalFunding: number;
   byStatus: {
     pending: number;
     inprogress: number;
@@ -70,8 +71,19 @@ function formatDate(value: string) {
   });
 }
 
+function formatFunding(value: number) {
+  return `৳${Math.round(value || 0).toLocaleString("en-IN")}`;
+}
+
 export function AdminDashboardView() {
-  const { displayName } = useDashboardSession();
+  const { displayName, effectiveRole } = useDashboardSession();
+  const isAdmin = effectiveRole === "admin";
+  const workspaceEyebrow = isAdmin
+    ? "Admin Control Center"
+    : "Volunteer Workspace";
+  const workspaceDescription = isAdmin
+    ? "Manage platform users, blood donation requests, and homepage content."
+    : "Monitor platform statistics and community blood donation requests.";
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,9 +139,9 @@ export function AdminDashboardView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          eyebrow="Admin Control Center"
+          eyebrow={workspaceEyebrow}
           title={`Welcome, ${displayName}`}
-          description="Manage platform users, blood donation requests, and homepage content."
+          description={workspaceDescription}
         />
 
         <div
@@ -186,25 +198,27 @@ export function AdminDashboardView() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Admin Control Center"
+        eyebrow={workspaceEyebrow}
         title={`Welcome, ${displayName}`}
-        description="Manage platform users, blood donation requests, and homepage content."
+        description={workspaceDescription}
         badge={
           <span className="rounded-full bg-burgundy px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wider text-white uppercase">
-            Admin View
+            {isAdmin ? "Admin View" : "Volunteer View"}
           </span>
         }
         actions={
           <div className="flex flex-wrap gap-2.5">
-            <Link href="/dashboard/all-users" className="btn btn-secondary">
-              Manage Users
-            </Link>
+            {isAdmin ? (
+              <Link href="/dashboard/all-users" className="btn btn-secondary">
+                Manage Users
+              </Link>
+            ) : null}
 
             <Link
               href="/dashboard/all-blood-donation-request"
               className="btn btn-primary"
             >
-              Manage Requests
+              {isAdmin ? "Manage Requests" : "View All Requests"}
             </Link>
           </div>
         }
@@ -250,9 +264,9 @@ export function AdminDashboardView() {
 
         <StatCard
           label="Total Funding"
-          value="N/A"
-          badgeText="Unavailable"
-          helperText="Payment integration is not connected yet."
+          value={formatFunding(stats.totalFunding)}
+          badgeText="Live Data"
+          helperText="Recorded community contributions"
           icon={<WalletIcon className="h-5 w-5" />}
         />
       </div>
@@ -372,17 +386,19 @@ export function AdminDashboardView() {
             </h2>
 
             <div className="mt-4 space-y-2.5">
-              <Link
-                href="/dashboard/all-users"
-                className="group flex items-center justify-between rounded-xl border border-mist-soft bg-ivory/70 p-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-crimson hover:bg-blush-soft hover:shadow-[var(--shadow-card)]"
-              >
-                <span className="flex items-center gap-2.5">
-                  <UsersIcon className="h-4.5 w-4.5 text-crimson" />
-                  <span>User Directory &amp; Role Management</span>
-                </span>
+              {isAdmin ? (
+                <Link
+                  href="/dashboard/all-users"
+                  className="group flex items-center justify-between rounded-xl border border-mist-soft bg-ivory/70 p-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-crimson hover:bg-blush-soft hover:shadow-[var(--shadow-card)]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <UsersIcon className="h-4.5 w-4.5 text-crimson" />
+                    <span>User Directory &amp; Role Management</span>
+                  </span>
 
-                <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
+                  <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
+              ) : null}
 
               <Link
                 href="/dashboard/all-blood-donation-request"
@@ -396,17 +412,19 @@ export function AdminDashboardView() {
                 <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
 
-              <Link
-                href="/dashboard/content-management"
-                className="group flex items-center justify-between rounded-xl border border-mist-soft bg-ivory/70 p-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-crimson hover:bg-blush-soft hover:shadow-[var(--shadow-card)]"
-              >
-                <span className="flex items-center gap-2.5">
-                  <MegaphoneIcon className="h-4.5 w-4.5 text-crimson" />
-                  <span>Content &amp; Announcements Management</span>
-                </span>
+              {isAdmin ? (
+                <Link
+                  href="/dashboard/content-management"
+                  className="group flex items-center justify-between rounded-xl border border-mist-soft bg-ivory/70 p-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-crimson hover:bg-blush-soft hover:shadow-[var(--shadow-card)]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <MegaphoneIcon className="h-4.5 w-4.5 text-crimson" />
+                    <span>Content &amp; Announcements Management</span>
+                  </span>
 
-                <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
+                  <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
+              ) : null}
             </div>
           </div>
 

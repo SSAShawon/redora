@@ -38,6 +38,72 @@ interface ProfileData {
   upazila: string;
 }
 
+const AVATAR_SIZE = 256;
+
+function resizeAvatarToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onerror = () =>
+      reject(new Error("Could not read the selected image."));
+
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("Could not read the selected image."));
+        return;
+      }
+
+      const image = new Image();
+
+      image.onerror = () =>
+        reject(new Error("Please select a valid image file."));
+
+      image.onload = () => {
+        const width = image.naturalWidth || image.width;
+        const height = image.naturalHeight || image.height;
+        const minSide = Math.min(width, height);
+
+        if (!minSide) {
+          reject(new Error("Please select a valid image file."));
+          return;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = AVATAR_SIZE;
+        canvas.height = AVATAR_SIZE;
+
+        const context = canvas.getContext("2d");
+
+        if (!context) {
+          reject(
+            new Error("Image processing is not supported in this browser.")
+          );
+          return;
+        }
+
+        // Center-crop to a square and downscale before saving.
+        context.drawImage(
+          image,
+          (width - minSide) / 2,
+          (height - minSide) / 2,
+          minSide,
+          minSide,
+          0,
+          0,
+          AVATAR_SIZE,
+          AVATAR_SIZE
+        );
+
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+
+      image.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+
 function ProfilePageContent() {
   const {
     effectiveRole,
@@ -160,7 +226,7 @@ function ProfilePageContent() {
     setAvatarPreview(currentAvatar);
   };
 
-  const handleAvatarChange = (
+  const handleAvatarChange = async (
     event: ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
@@ -172,16 +238,22 @@ function ProfilePageContent() {
       return;
     }
 
-    const reader = new FileReader();
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Please select an image smaller than 5 MB.");
+      return;
+    }
 
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setAvatarPreview(reader.result);
-        setError("");
-      }
-    };
-
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await resizeAvatarToDataUrl(file);
+      setAvatarPreview(dataUrl);
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not read the selected image."
+      );
+    }
   };
 
   const handleSave = async (event: FormEvent) => {
@@ -215,18 +287,24 @@ function ProfilePageContent() {
     );
 
     try {
+      const payload: Record<string, unknown> = {
+        name: nameInput.trim(),
+        bloodGroup: bloodGroupInput,
+        district: selectedDistrict.name,
+        upazila: upazilaInput,
+      };
+
+      if ((avatarPreview ?? "") !== (currentAvatar ?? "")) {
+        payload.image = avatarPreview ?? "";
+      }
+
       const response = await fetch(`${API_URL}/api/profile`, {
         method: "PATCH",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          name: nameInput.trim(),
-          bloodGroup: bloodGroupInput,
-          district: selectedDistrict.name,
-          upazila: upazilaInput,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
@@ -240,6 +318,7 @@ function ProfilePageContent() {
       const updatedProfile: ProfileData = result.data;
 
       setProfile(updatedProfile);
+      setAvatarPreview(updatedProfile.image ?? null);
 
       // Refresh Better Auth session so other dashboard components
       // receive the updated user information.
@@ -374,8 +453,8 @@ function ProfilePageContent() {
             <div className="flex items-start gap-2.5 rounded-xl border border-mist bg-ivory p-3.5 text-xs text-muted">
               <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
               <span>
-                Email and Workspace Role are read-only. Your name, blood
-                group, district and upazila are saved directly to your
+                Email and Workspace Role are read-only. Your name, avatar,
+                blood group, district and upazila are saved directly to your
                 account.
               </span>
             </div>
@@ -386,7 +465,7 @@ function ProfilePageContent() {
                   htmlFor="profile-avatar-upload"
                   className="field-label"
                 >
-                  Avatar Preview
+                  Profile Avatar
                 </label>
 
                 <input
@@ -398,8 +477,8 @@ function ProfilePageContent() {
                 />
 
                 <p className="mt-1.5 text-xs text-muted">
-                  Avatar changes are preview-only. Permanent avatar upload
-                  is not configured yet.
+                  Choose an image up to 5 MB. It is cropped to a square and
+                  saved to your account when you click Save Changes.
                 </p>
               </div>
             ) : null}

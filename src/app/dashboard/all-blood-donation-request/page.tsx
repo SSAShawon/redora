@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { BLOOD_GROUPS } from "@/lib/homepage-data";
 import type {
   DemoDonationRequest,
   DonationRequestStatus,
 } from "@/lib/mock-data/donations";
-import type { UpdateRequestInput } from "@/components/providers/RedoraDemoProvider";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -20,8 +20,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
-import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
-import { EditRequestModal } from "@/components/dashboard/EditRequestModal";
 import {
   EyeIcon,
   InfoIcon,
@@ -81,6 +79,7 @@ function mapApiRequest(item: ApiDonationRequest): DemoDonationRequest {
 
 function AllBloodDonationRequestsContent() {
   const { effectiveRole } = useDashboardSession();
+  const router = useRouter();
   const toast = useToast();
 
   const isAdmin = effectiveRole === "admin";
@@ -95,26 +94,22 @@ function AllBloodDonationRequestsContent() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isSaving, setIsSaving] = useState(false);
 
-  const [viewingRequest, setViewingRequest] =
-    useState<DemoDonationRequest | null>(null);
-
-  const [editingRequest, setEditingRequest] =
-    useState<DemoDonationRequest | null>(null);
-
   const [deletingRequest, setDeletingRequest] =
     useState<DemoDonationRequest | null>(null);
 
-  // Fetch all requests from the backend.
-  useEffect(() => {
-    let isMounted = true;
+  // Fetch every page of requests from the backend.
+  const fetchRequests = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError("");
 
-    const fetchRequests = async () => {
-      try {
-        setIsLoading(true);
-        setLoadError("");
+    try {
+      const collected: DemoDonationRequest[] = [];
+      let page = 1;
+      let totalPages = 1;
 
+      do {
         const response = await fetch(
-          `${API_URL}/api/donation-requests/all?page=1&limit=50`,
+          `${API_URL}/api/donation-requests/all?page=${page}&limit=50`,
           {
             method: "GET",
             credentials: "include",
@@ -122,42 +117,44 @@ function AllBloodDonationRequestsContent() {
           }
         );
 
-        const result = await response.json();
+        const result = await response.json().catch(() => null);
 
-        if (!response.ok || !result.success) {
+        if (!response.ok || !result?.success) {
           throw new Error(
-            result.message || "Failed to load donation requests."
+            result?.message || "Failed to load donation requests."
           );
         }
 
-        const mappedRequests: DemoDonationRequest[] = (
-          result.data || []
-        ).map((item: ApiDonationRequest) => mapApiRequest(item));
+        const items: ApiDonationRequest[] = Array.isArray(result.data)
+          ? result.data
+          : [];
 
-        if (isMounted) {
-          setRequests(mappedRequests);
-        }
-      } catch (error) {
-        if (isMounted) {
-          setLoadError(
-            error instanceof Error
-              ? error.message
-              : "Something went wrong while loading requests."
-          );
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    };
+        collected.push(...items.map((item) => mapApiRequest(item)));
 
-    fetchRequests();
+        totalPages = Math.max(
+          1,
+          Math.floor(Number(result.pagination?.totalPages) || 1)
+        );
+        page += 1;
+      } while (page <= totalPages);
 
-    return () => {
-      isMounted = false;
-    };
+      setRequests(collected);
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while loading requests."
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    // Start the loader from a microtask so its loading-state updates are not
+    // attributed to the effect body (react-hooks/set-state-in-effect).
+    queueMicrotask(() => void fetchRequests());
+  }, [fetchRequests]);
 
   // Search and filters.
   const filteredRequests = useMemo(() => {
@@ -237,12 +234,6 @@ function AllBloodDonationRequestsContent() {
         "Status updated",
         `Status for "${row.recipientName}" updated to "${nextStatus}".`
       );
-
-      if (viewingRequest?.id === row.id) {
-        setViewingRequest((previous) =>
-          previous ? { ...previous, status: nextStatus } : null
-        );
-      }
     } catch (error) {
       toast.error(
         "Status update failed",
@@ -253,48 +244,6 @@ function AllBloodDonationRequestsContent() {
     } finally {
       setIsSaving(false);
     }
-  };
-
-  // Admin: edit request.
-  const handleEditRequest = async (
-    id: string,
-    input: UpdateRequestInput
-  ) => {
-    const response = await fetch(
-      `${API_URL}/api/donation-requests/admin/${id}`,
-      {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(input),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Failed to update request.");
-    }
-
-    setRequests((previous) =>
-      previous.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              ...input,
-              donationDate: input.donationDate,
-            }
-          : item
-      )
-    );
-
-    setEditingRequest(null);
-    toast.success(
-      "Request updated",
-      "Donation request updated successfully."
-    );
   };
 
   // Admin: delete request.
@@ -417,7 +366,9 @@ function AllBloodDonationRequestsContent() {
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setViewingRequest(row)}
+            onClick={() =>
+              router.push(`/donation-requests/${row.id}?from=dashboard`)
+            }
             title="View request details"
             className="btn btn-secondary btn-sm"
           >
@@ -429,7 +380,9 @@ function AllBloodDonationRequestsContent() {
             <>
               <button
                 type="button"
-                onClick={() => setEditingRequest(row)}
+                onClick={() =>
+                  router.push(`/dashboard/edit-donation-request/${row.id}`)
+                }
                 title="Edit request"
                 className="btn btn-secondary btn-sm"
               >
@@ -496,7 +449,7 @@ function AllBloodDonationRequestsContent() {
           <span className="font-medium">{loadError}</span>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => void fetchRequests()}
             className="btn btn-secondary btn-sm shrink-0"
           >
             Try again
@@ -577,33 +530,19 @@ function AllBloodDonationRequestsContent() {
         />
       ) : null}
 
-      <RequestDetailModal
-        request={viewingRequest}
-        onClose={() => setViewingRequest(null)}
-        showRequesterEmail={isAdmin}
-      />
-
       {isAdmin ? (
-        <>
-          <EditRequestModal
-            request={editingRequest}
-            onClose={() => setEditingRequest(null)}
-            onSave={handleEditRequest}
-          />
-
-          <ConfirmationModal
-            open={Boolean(deletingRequest)}
-            onClose={() => setDeletingRequest(null)}
-            title="Delete Blood Donation Request"
-            message={
-              deletingRequest
-                ? `Are you sure you want to permanently remove "${deletingRequest.recipientName}"?`
-                : ""
-            }
-            confirmLabel="Delete Request"
-            onConfirm={handleDeleteRequest}
-          />
-        </>
+        <ConfirmationModal
+          open={Boolean(deletingRequest)}
+          onClose={() => setDeletingRequest(null)}
+          title="Delete Blood Donation Request"
+          message={
+            deletingRequest
+              ? `Are you sure you want to permanently remove "${deletingRequest.recipientName}"?`
+              : ""
+          }
+          confirmLabel="Delete Request"
+          onConfirm={handleDeleteRequest}
+        />
       ) : null}
     </div>
   );

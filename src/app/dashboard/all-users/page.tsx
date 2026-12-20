@@ -260,8 +260,17 @@ function AllUsersContent() {
       key: "avatar",
       header: "Avatar",
       render: (row) => (
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blush text-xs font-bold text-burgundy">
-          {row.name.charAt(0).toUpperCase()}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blush text-xs font-bold text-burgundy">
+          {row.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={row.image}
+              alt={`${row.name || "User"} avatar`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            (row.name || "U").charAt(0).toUpperCase()
+          )}
         </span>
       ),
     },
@@ -475,13 +484,27 @@ function AllUsersContent() {
         {viewingUser ? (
           <div className="space-y-4 text-sm">
             <div className="flex items-center justify-between gap-3 rounded-xl border border-mist bg-ivory p-4">
-              <div className="min-w-0">
-                <p className="font-display font-semibold text-ink">
-                  {viewingUser.name}
-                </p>
-                <p className="break-all text-xs text-muted">
-                  {viewingUser.email}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blush text-sm font-bold text-burgundy">
+                  {viewingUser.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={viewingUser.image}
+                      alt={`${viewingUser.name || "User"} avatar`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    (viewingUser.name || "U").charAt(0).toUpperCase()
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-display font-semibold text-ink">
+                    {viewingUser.name}
+                  </p>
+                  <p className="break-all text-xs text-muted">
+                    {viewingUser.email}
+                  </p>
+                </div>
               </div>
 
               <div className="flex shrink-0 flex-wrap gap-1.5">

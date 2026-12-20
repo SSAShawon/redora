@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NAV_LINKS } from "@/lib/homepage-data";
+import { CONTACT_INFO, NAV_LINKS } from "@/lib/homepage-data";
 import { RedoraLogoMark } from "@/components/ui/Icons";
 
 export function Footer() {
@@ -115,7 +115,7 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Contact placeholders */}
+          {/* Contact */}
           <div className="lg:col-span-3">
             <h3 className="font-mono text-[0.6875rem] font-semibold tracking-[0.2em] text-[#F0B7C2] uppercase">
               Contact
@@ -125,19 +125,32 @@ export function Footer() {
                 <span className="block font-mono text-[0.625rem] tracking-wider text-[#F0B7C2]/70 uppercase">
                   Email
                 </span>
-                <span className="mt-0.5 block">Pending official configuration</span>
+                <a
+                  href={`mailto:${CONTACT_INFO.email}`}
+                  className="link-underline mt-0.5 inline-block hover:text-white"
+                >
+                  {CONTACT_INFO.email}
+                </a>
               </li>
               <li>
                 <span className="block font-mono text-[0.625rem] tracking-wider text-[#F0B7C2]/70 uppercase">
                   Helpline
                 </span>
-                <span className="mt-0.5 block">To be published after support setup</span>
+                <a
+                  href={CONTACT_INFO.phoneHref}
+                  className="link-underline mt-0.5 inline-block hover:text-white"
+                >
+                  {CONTACT_INFO.phone}
+                </a>
+                <span className="mt-1 block text-xs text-[#F3D9DE]/55">
+                  {CONTACT_INFO.hours}
+                </span>
               </li>
               <li>
                 <span className="block font-mono text-[0.625rem] tracking-wider text-[#F0B7C2]/70 uppercase">
                   Coverage
                 </span>
-                <span className="mt-0.5 block">Districts &amp; Upazilas nationwide</span>
+                <span className="mt-0.5 block">{CONTACT_INFO.coverage}</span>
               </li>
             </ul>
           </div>

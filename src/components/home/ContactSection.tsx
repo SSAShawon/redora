@@ -2,8 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, InfoIcon, MailIcon, ShieldCheckIcon } from "@/components/ui/Icons";
+import { CONTACT_INFO } from "@/lib/homepage-data";
+import {
+  ArrowRightIcon,
+  InfoIcon,
+  MailIcon,
+  PhoneIcon,
+  ShieldCheckIcon,
+} from "@/components/ui/Icons";
 import { Reveal } from "@/components/ui/Reveal";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 interface ContactFormValues {
   name: string;
@@ -48,7 +57,9 @@ function validateContactForm(values: ContactFormValues): ContactFormErrors {
 export function ContactSection() {
   const [values, setValues] = useState<ContactFormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<ContactFormErrors>({});
-  const [validatedPreviewNotice, setValidatedPreviewNotice] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   const handleFieldChange = (field: keyof ContactFormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -59,25 +70,67 @@ export function ContactSection() {
         return next;
       });
     }
-    if (validatedPreviewNotice) {
-      setValidatedPreviewNotice(false);
+    if (submitSuccess) {
+      setSubmitSuccess("");
+    }
+    if (submitError) {
+      setSubmitError("");
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
+
     const validationErrors = validateContactForm(values);
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
-      setValidatedPreviewNotice(false);
+      setSubmitSuccess("");
+      setSubmitError("");
       return;
     }
 
     setErrors({});
-    // No backend contact endpoint exists yet; inform the user honestly without
-    // pretending the message has been delivered.
-    setValidatedPreviewNotice(true);
+    setSubmitSuccess("");
+    setSubmitError("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(`${API_URL}/api/contact`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: values.name.trim(),
+          email: values.email.trim(),
+          subject: values.subject.trim(),
+          message: values.message.trim(),
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message || "Failed to send your message. Please try again."
+        );
+      }
+
+      setValues(INITIAL_VALUES);
+      setSubmitSuccess(
+        "Thanks for reaching out. Our team has received your message and will get back to you soon."
+      );
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Failed to send your message. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const inputClass = (hasError: boolean, extra = "") =>
@@ -108,9 +161,8 @@ export function ContactSection() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted">
               Reach out regarding donor coordination, blood drive
-              partnerships, or platform feedback. Our contact workflow is
-              structured and ready to connect with the backend messaging
-              service.
+              partnerships, or platform feedback. Our team reads every message
+              and replies as quickly as possible.
             </p>
 
             <div className="mt-8 space-y-4">
@@ -120,12 +172,37 @@ export function ContactSection() {
                 </span>
                 <div>
                   <h3 className="text-sm font-semibold text-ink">
-                    General Inquiries
+                    Email Us
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
-                    Official support email address will be published once the
-                    contact service is connected.
+                    For general inquiries and partnerships:
                   </p>
+                  <a
+                    href={`mailto:${CONTACT_INFO.email}`}
+                    className="link-underline mt-1 inline-block text-sm font-semibold text-crimson"
+                  >
+                    {CONTACT_INFO.email}
+                  </a>
+                </div>
+              </div>
+
+              <div className="card flex items-start gap-3.5 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blush text-crimson">
+                  <PhoneIcon className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">
+                    Contact Number
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    Call our helpline: {CONTACT_INFO.hours}
+                  </p>
+                  <a
+                    href={CONTACT_INFO.phoneHref}
+                    className="link-underline mt-1 inline-block font-display text-base font-semibold text-crimson"
+                  >
+                    {CONTACT_INFO.phone}
+                  </a>
                 </div>
               </div>
 
@@ -159,7 +236,7 @@ export function ContactSection() {
             </div>
           </Reveal>
 
-          {/* ── Validated contact form ── */}
+          {/* ── Contact form ── */}
           <Reveal delay={120} className="lg:col-span-7">
             <form
               onSubmit={handleSubmit}
@@ -286,20 +363,36 @@ export function ContactSection() {
                 ) : null}
               </div>
 
-              {validatedPreviewNotice ? (
+              {submitSuccess ? (
                 <div
                   role="status"
-                  className="animate-fade-up mt-5 flex items-start gap-3 rounded-xl border border-mist bg-ivory px-4 py-3.5 text-sm"
+                  className="animate-fade-up mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm"
+                >
+                  <ShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  <div>
+                    <p className="font-semibold text-emerald-800">
+                      Message sent
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-emerald-700">
+                      {submitSuccess}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {submitError ? (
+                <div
+                  role="alert"
+                  className="animate-fade-up mt-5 flex items-start gap-3 rounded-xl border border-[#F0C4CB] bg-[#FDECEE] px-4 py-3.5 text-sm"
                 >
                   <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
                   <div>
-                    <p className="font-semibold text-burgundy">
-                      Form validated — backend contact API not yet connected
+                    <p className="font-semibold text-crimson">
+                      Message not sent
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted">
-                      Your message details passed client-side validation, but no
-                      message was transmitted because a contact submission
-                      endpoint is not yet configured on the server.
+                    <p className="mt-1 text-xs leading-relaxed text-crimson/90">
+                      {submitError} You can also email us directly at{" "}
+                      {CONTACT_INFO.email}.
                     </p>
                   </div>
                 </div>
@@ -307,13 +400,23 @@ export function ContactSection() {
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-muted">
-                  Frontend validation active. Ready for API endpoint
-                  integration.
+                  We usually reply within 1–2 working days.
                 </p>
 
-                <button type="submit" className="btn btn-primary group">
-                  <span>Send Message</span>
-                  <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="btn btn-primary group disabled:opacity-60"
+                >
+                  <span>{isSubmitting ? "Sending…" : "Send Message"}</span>
+                  {isSubmitting ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/40 border-t-white"
+                    />
+                  ) : (
+                    <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  )}
                 </button>
               </div>
             </form>

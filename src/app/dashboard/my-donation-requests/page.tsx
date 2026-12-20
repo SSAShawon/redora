@@ -3,8 +3,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { DemoDonationRequest } from "@/lib/mock-data/donations";
-import type { UpdateRequestInput } from "@/components/providers/RedoraDemoProvider";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -16,8 +16,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
-import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
-import { EditRequestModal } from "@/components/dashboard/EditRequestModal";
 import {
   EyeIcon,
   PencilIcon,
@@ -133,6 +131,7 @@ async function fetchRequestPage(page: number) {
 }
 
 function MyDonationRequestsContent() {
+  const router = useRouter();
   const toast = useToast();
   const [myRequests, setMyRequests] = useState<DashboardRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -144,10 +143,6 @@ function MyDonationRequestsContent() {
   const [sortBy, setSortBy] = useState("date-desc");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [viewingRequest, setViewingRequest] =
-    useState<DashboardRequest | null>(null);
-  const [editingRequest, setEditingRequest] =
-    useState<DashboardRequest | null>(null);
   const [deletingRequest, setDeletingRequest] =
     useState<DashboardRequest | null>(null);
 
@@ -197,44 +192,6 @@ function MyDonationRequestsContent() {
     // attributed to the effect body (react-hooks/set-state-in-effect).
     queueMicrotask(() => void fetchMyRequests());
   }, [fetchMyRequests]);
-
-  const handleUpdateRequest = async (
-    id: string,
-    input: UpdateRequestInput
-  ) => {
-    try {
-      const response = await fetch(
-        `${API_URL}/api/donation-requests/${id}`,
-        {
-          method: "PATCH",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(input),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(await getApiError(response));
-      }
-
-      setEditingRequest(null);
-      toast.success(
-        "Request updated",
-        "Donation request updated successfully."
-      );
-
-      await fetchMyRequests();
-    } catch (error) {
-      toast.error(
-        "Update failed",
-        error instanceof Error
-          ? error.message
-          : "Failed to update donation request."
-      );
-    }
-  };
 
   const handleDeleteRequest = async () => {
     if (!deletingRequest || isDeleting) return;
@@ -432,7 +389,9 @@ function MyDonationRequestsContent() {
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setViewingRequest(row)}
+            onClick={() =>
+              router.push(`/donation-requests/${row.id}?from=dashboard`)
+            }
             title="View request details"
             className="btn btn-secondary btn-sm"
           >
@@ -442,7 +401,9 @@ function MyDonationRequestsContent() {
 
           <button
             type="button"
-            onClick={() => setEditingRequest(row)}
+            onClick={() =>
+              router.push(`/dashboard/edit-donation-request/${row.id}`)
+            }
             title="Edit request"
             className="btn btn-secondary btn-sm"
           >
@@ -598,17 +559,6 @@ function MyDonationRequestsContent() {
           />
         </>
       )}
-
-      <RequestDetailModal
-        request={viewingRequest}
-        onClose={() => setViewingRequest(null)}
-      />
-
-      <EditRequestModal
-        request={editingRequest}
-        onClose={() => setEditingRequest(null)}
-        onSave={handleUpdateRequest}
-      />
 
       <ConfirmationModal
         open={Boolean(deletingRequest)}

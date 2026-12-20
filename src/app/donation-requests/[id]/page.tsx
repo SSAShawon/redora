@@ -2,6 +2,7 @@
 
 import { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { extractSessionUserProfile } from "@/lib/auth-helpers";
 import { Navbar } from "@/components/layout/Navbar";
@@ -84,6 +85,7 @@ function DonationRequestDetailContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const searchParams = useSearchParams();
   const toast = useToast();
 
   const { data: session, isPending: sessionLoading } =
@@ -93,6 +95,27 @@ function DonationRequestDetailContent({
     session?.user as Record<string, unknown> | undefined
   );
 
+  const isAuthenticated = Boolean(session?.user);
+
+  const fromDashboard = searchParams.get("from") === "dashboard";
+  const isStaffRole =
+    sessionUser?.role === "admin" || sessionUser?.role === "volunteer";
+
+  const backLink = fromDashboard
+    ? isStaffRole
+      ? {
+          href: "/dashboard/all-blood-donation-request",
+          label: "Back to Dashboard Requests",
+        }
+      : {
+          href: "/dashboard/my-donation-requests",
+          label: "Back to My Requests",
+        }
+    : {
+        href: "/donation-requests",
+        label: "Back to Pending Requests",
+      };
+
   const [request, setRequest] = useState<DonationRequest | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -101,6 +124,9 @@ function DonationRequestDetailContent({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    // Wait until the session state is known so we pick the right endpoint.
+    if (sessionLoading) return;
+
     const controller = new AbortController();
 
     const fetchRequest = async () => {
@@ -108,20 +134,25 @@ function DonationRequestDetailContent({
         setIsLoading(true);
         setError("");
 
-        const response = await fetch(
-          `${API_URL}/api/donation-requests/${id}`,
-          {
-            method: "GET",
-            credentials: "include",
-            signal: controller.signal,
-          }
-        );
+        // Authenticated users use the full details endpoint (which also
+        // exposes requests that are no longer pending to their owners/staff).
+        // Guests use the privacy-safe public endpoint for pending requests.
+        const endpoint = isAuthenticated
+          ? `${API_URL}/api/donation-requests/${id}`
+          : `${API_URL}/api/donation-requests/public/${id}`;
 
-        const payload = await response.json();
+        const response = await fetch(endpoint, {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
 
-        if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok || !payload?.success) {
           throw new Error(
-            payload.message || "Failed to load donation request."
+            payload?.message || "Failed to load donation request."
           );
         }
 
@@ -132,7 +163,7 @@ function DonationRequestDetailContent({
         }
 
         setRequest({
-          id: String(item._id ?? item.id),
+          id: String(item._id ?? item.id ?? id),
           recipientName: item.recipientName ?? "",
           requesterId: item.requesterId ?? "",
           requesterName: item.requesterName ?? "",
@@ -166,7 +197,7 @@ function DonationRequestDetailContent({
     fetchRequest();
 
     return () => controller.abort();
-  }, [id]);
+  }, [id, sessionLoading, isAuthenticated]);
 
   const handleConfirmDonation = async () => {
     if (!request || !sessionUser) return;
@@ -240,14 +271,14 @@ function DonationRequestDetailContent({
       <main className="flex-1 py-10 sm:py-14">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <Link
-            href="/donation-requests"
+            href={backLink.href}
             className="link-underline inline-flex items-center gap-1.5 text-sm font-semibold text-burgundy"
           >
             <ChevronLeftIcon className="h-4 w-4" />
-            <span>Back to Pending Requests</span>
+            <span>{backLink.label}</span>
           </Link>
 
-          {isLoading ? (
+          {isLoading || sessionLoading ? (
             <div className="mt-6">
               <LoadingState label="Loading donation request details..." />
             </div>
@@ -259,11 +290,8 @@ function DonationRequestDetailContent({
                   error || "This donation request could not be found."
                 }
                 action={
-                  <Link
-                    href="/donation-requests"
-                    className="btn btn-primary"
-                  >
-                    Browse Pending Requests
+                  <Link href={backLink.href} className="btn btn-primary">
+                    {backLink.label}
                   </Link>
                 }
               />
