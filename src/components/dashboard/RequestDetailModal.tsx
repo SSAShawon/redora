@@ -48,7 +48,7 @@ export function RequestDetailModal({
       open={Boolean(request)}
       onClose={onClose}
       title={`Donation Request — ${request.recipientName}`}
-      description={`Request ID: ${request.id.toUpperCase()} (Demo Record)`}
+      description={`Request ID: ${request.id.toUpperCase()}`}
       maxWidthClass="max-w-xl"
     >
       <div className="space-y-5">

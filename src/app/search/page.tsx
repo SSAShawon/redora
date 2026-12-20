@@ -1,11 +1,15 @@
 "use client";
 
-import { Suspense, useMemo, useState, type FormEvent } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { BLOOD_GROUPS } from "@/lib/homepage-data";
 import { districts, getUpazilasByDistrict } from "@/lib/bangladesh-data";
-import { toPublicDonorCards } from "@/lib/mock-data/users";
-import { useRedoraDemo } from "@/components/providers/RedoraDemoProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,12 +19,27 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Reveal } from "@/components/ui/Reveal";
 import {
-  DropletIcon,
   InfoIcon,
   MapPinIcon,
   SearchIcon,
   UserIcon,
 } from "@/components/ui/Icons";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
+interface PublicDonorCard {
+  id: string;
+  name: string;
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+}
+
+interface SearchCriteria {
+  bloodGroup: string;
+  districtName: string;
+  upazilaName: string;
+}
 
 function SearchDonorsContent() {
   const searchParams = useSearchParams();
@@ -31,70 +50,82 @@ function SearchDonorsContent() {
     ? initialBloodGroup
     : "";
 
-  const { users } = useRedoraDemo();
-  const publicDonors = useMemo(() => toPublicDonorCards(users), [users]);
-
   const [bloodGroup, setBloodGroup] = useState(validInitialGroup);
   const [districtId, setDistrictId] = useState("");
   const [upazilaName, setUpazilaName] = useState("");
 
-  // Tracks committed search criteria; stays null until user searches (or ?bloodGroup= is supplied)
-  const [appliedSearch, setAppliedSearch] = useState<{
-    bloodGroup: string;
-    districtName: string;
-    upazilaName: string;
-  } | null>(() =>
-    validInitialGroup
-      ? {
-          bloodGroup: validInitialGroup,
-          districtName: "",
-          upazilaName: "",
-        }
-      : null
+  const [appliedSearch, setAppliedSearch] = useState<SearchCriteria | null>(
+    () =>
+      validInitialGroup
+        ? {
+            bloodGroup: validInitialGroup,
+            districtName: "",
+            upazilaName: "",
+          }
+        : null
   );
+  const [matchedDonors, setMatchedDonors] = useState<PublicDonorCard[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
   const availableUpazilas = getUpazilasByDistrict(districtId);
 
-  const matchedDonors = useMemo(() => {
-    if (!appliedSearch) return [];
+  const runSearch = useCallback(async (criteria: SearchCriteria) => {
+    setIsSearching(true);
+    setSearchError("");
 
-    return publicDonors.filter((donor) => {
-      if (
-        appliedSearch.bloodGroup &&
-        donor.bloodGroup !== appliedSearch.bloodGroup
-      ) {
-        return false;
+    try {
+      const params = new URLSearchParams();
+      if (criteria.bloodGroup) params.set("bloodGroup", criteria.bloodGroup);
+      if (criteria.districtName) params.set("district", criteria.districtName);
+      if (criteria.upazilaName) params.set("upazila", criteria.upazilaName);
+
+      const response = await fetch(
+        `${API_URL}/api/donors?${params.toString()}`,
+        { method: "GET" }
+      );
+      const payload = await response.json();
+
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || "Failed to search donors.");
       }
-      if (
-        appliedSearch.districtName &&
-        donor.district !== appliedSearch.districtName
-      ) {
-        return false;
-      }
-      if (
-        appliedSearch.upazilaName &&
-        donor.upazila !== appliedSearch.upazilaName
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [appliedSearch, publicDonors]);
+
+      const records: PublicDonorCard[] = Array.isArray(payload.data)
+        ? payload.data
+        : [];
+      setMatchedDonors(records);
+    } catch (err) {
+      setMatchedDonors([]);
+      setSearchError(
+        err instanceof Error ? err.message : "Failed to search donors."
+      );
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!validInitialGroup) return;
+    queueMicrotask(() =>
+      void runSearch({
+        bloodGroup: validInitialGroup,
+        districtName: "",
+        upazilaName: "",
+      })
+    );
+  }, [validInitialGroup, runSearch]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const selectedDistrict = districts.find((d) => d.id === districtId);
+    const criteria: SearchCriteria = {
+      bloodGroup,
+      districtName: selectedDistrict?.name ?? "",
+      upazilaName,
+    };
 
-    setIsSearching(true);
-    window.setTimeout(() => {
-      setAppliedSearch({
-        bloodGroup,
-        districtName: selectedDistrict?.name ?? "",
-        upazilaName,
-      });
-      setIsSearching(false);
-    }, 200);
+    setAppliedSearch(criteria);
+    void runSearch(criteria);
   };
 
   const handleReset = () => {
@@ -102,6 +133,8 @@ function SearchDonorsContent() {
     setDistrictId("");
     setUpazilaName("");
     setAppliedSearch(null);
+    setMatchedDonors([]);
+    setSearchError("");
   };
 
   return (
@@ -113,12 +146,11 @@ function SearchDonorsContent() {
           description="Search registered community donors by blood group, district, and upazila. Private emails and phone numbers are never exposed publicly."
           badge={
             <span className="rounded-full border border-mist bg-white px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-burgundy">
-              Demo Donor Directory
+              Active Donor Directory
             </span>
           }
         />
 
-        {/* Search console */}
         <form
           onSubmit={handleSubmit}
           className="card mt-6 p-5 sm:p-6"
@@ -199,16 +231,22 @@ function SearchDonorsContent() {
           <div className="mt-4 flex items-center gap-2 border-t border-mist-soft pt-3.5 text-xs text-muted">
             <InfoIcon className="h-3.5 w-3.5 shrink-0 text-crimson" />
             <span>
-              Results reflect illustrative demo donor profiles until the live
-              donor search API is connected.
+              Results are loaded from registered active donor accounts. Private
+              contact details are never exposed.
             </span>
           </div>
         </form>
 
-        {/* Results */}
         <div className="mt-8">
           {isSearching ? (
             <LoadingState label="Searching matching donors..." />
+          ) : searchError ? (
+            <div
+              role="alert"
+              className="rounded-3xl border border-[#F0C4CB] bg-white p-6 text-center text-sm font-medium text-crimson"
+            >
+              {searchError}
+            </div>
           ) : !appliedSearch ? (
             <EmptyState
               title="Ready to search donors"
@@ -218,7 +256,7 @@ function SearchDonorsContent() {
           ) : matchedDonors.length === 0 ? (
             <EmptyState
               title="No matching donors found"
-              description="No demo donors matched that exact blood group and location combination. Try broadening your district or upazila filter."
+              description="No registered donors matched that exact blood group and location combination. Try broadening your district or upazila filter."
               action={
                 <button
                   type="button"
@@ -236,7 +274,7 @@ function SearchDonorsContent() {
                 <span className="font-semibold text-ink">
                   {matchedDonors.length}
                 </span>{" "}
-                matching demo donor{matchedDonors.length === 1 ? "" : "s"}
+                matching donor{matchedDonors.length === 1 ? "" : "s"}
                 {appliedSearch.bloodGroup
                   ? ` for ${appliedSearch.bloodGroup}`
                   : ""}
@@ -265,7 +303,7 @@ function SearchDonorsContent() {
                               {donor.name}
                             </h2>
                             <p className="font-mono text-[0.625rem] tracking-wider text-muted uppercase">
-                              Demo Donor Profile
+                              Registered Donor
                             </p>
                           </div>
                         </div>
@@ -282,17 +320,10 @@ function SearchDonorsContent() {
                             {donor.upazila}, {donor.district}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <DropletIcon className="h-4 w-4 shrink-0 text-crimson" />
-                          <span>
-                            {donor.totalDonations} recorded demo donation
-                            {donor.totalDonations === 1 ? "" : "s"}
-                          </span>
-                        </div>
                       </div>
 
                       <div className="relative mt-5 flex items-center justify-between border-t border-mist-soft pt-4">
-                        <StatusBadge status={donor.availability} />
+                        <StatusBadge status="active" />
                         <span className="inline-flex items-center gap-1 text-xs text-muted">
                           <UserIcon className="h-3.5 w-3.5" />
                           <span>Privacy protected</span>

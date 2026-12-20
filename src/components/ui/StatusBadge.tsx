@@ -11,11 +11,7 @@ type BadgeVariant =
   | "volunteer"
   | "admin"
   | "Available"
-  | "Recently Donated"
-  | "Demo Completed"
-  | "Demo Pending"
-  | "Published"
-  | "Draft";
+  | "Recently Donated";
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   pending: "border-[#F2DDB4] bg-[#FDF4E3] text-[#A45C07]",
@@ -29,10 +25,6 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   admin: "border-burgundy bg-burgundy text-white",
   Available: "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
   "Recently Donated": "border-[#F2DDB4] bg-[#FDF4E3] text-[#A45C07]",
-  "Demo Completed": "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
-  "Demo Pending": "border-[#F2DDB4] bg-[#FDF4E3] text-[#A45C07]",
-  Published: "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
-  Draft: "border-[#E5E1E3] bg-[#F4F2F3] text-[#6B6569]",
 };
 
 /** Status dots give the badge system a quiet, readable rhythm. */
@@ -45,8 +37,6 @@ const VARIANT_DOTS: Partial<Record<BadgeVariant, string>> = {
   blocked: "bg-crimson",
   Available: "bg-[#0F7B54]",
   "Recently Donated": "bg-[#D98A0B]",
-  Published: "bg-[#0F7B54]",
-  Draft: "bg-[#99939B]",
 };
 
 const LABELS: Partial<Record<BadgeVariant, string>> = {

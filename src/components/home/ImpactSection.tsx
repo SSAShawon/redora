@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import {
   DEFAULT_IMPACT_METRICS,
   type ImpactMetric,
@@ -10,9 +13,7 @@ import {
 } from "@/components/ui/Icons";
 import { Reveal } from "@/components/ui/Reveal";
 
-interface ImpactSectionProps {
-  metrics?: ImpactMetric[];
-}
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 const METRIC_ICONS: Record<ImpactMetric["id"], typeof HeartPulseIcon> = {
   "lives-saved": HeartPulseIcon,
@@ -20,10 +21,55 @@ const METRIC_ICONS: Record<ImpactMetric["id"], typeof HeartPulseIcon> = {
   "requests-fulfilled": DropletIcon,
 };
 
-export function ImpactSection({
-  metrics = DEFAULT_IMPACT_METRICS,
-}: ImpactSectionProps) {
-  const hasLiveValues = metrics.some((metric) => metric.value !== null);
+export function ImpactSection() {
+  const [metrics, setMetrics] = useState<ImpactMetric[]>(
+    DEFAULT_IMPACT_METRICS
+  );
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchStats = async () => {
+      try {
+        const response = await fetch(
+          `${API_URL}/api/donation-requests/public-stats`,
+          { method: "GET", signal: controller.signal }
+        );
+        const payload = await response.json();
+
+        if (!response.ok || !payload?.data) {
+          throw new Error(
+            payload.message || "Failed to load donation statistics."
+          );
+        }
+
+        const stats = payload.data as {
+          livesSaved: number;
+          registeredDonors: number;
+          requestsFulfilled: number;
+        };
+
+        setMetrics((current) =>
+          current.map((metric) => ({
+            ...metric,
+            value:
+              metric.id === "lives-saved"
+                ? Number(stats.livesSaved ?? 0).toLocaleString()
+                : metric.id === "registered-donors"
+                  ? Number(stats.registeredDonors ?? 0).toLocaleString()
+                  : Number(stats.requestsFulfilled ?? 0).toLocaleString(),
+          }))
+        );
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setError("Live statistics are temporarily unavailable.");
+      }
+    };
+
+    fetchStats();
+    return () => controller.abort();
+  }, []);
 
   return (
     <section
@@ -52,12 +98,12 @@ export function ImpactSection({
             </p>
           </div>
 
-          {!hasLiveValues && (
+          {error ? (
             <div className="inline-flex items-center gap-2 self-start rounded-full border border-mist bg-ivory px-3.5 py-1.5 text-xs font-medium text-burgundy md:self-auto">
               <InfoIcon className="h-3.5 w-3.5 shrink-0 text-crimson" />
-              <span>Illustrative placeholders — live metrics connect via API</span>
+              <span>{error}</span>
             </div>
-          )}
+          ) : null}
         </Reveal>
 
         <div className="mt-11 grid gap-6 md:grid-cols-3">
@@ -66,7 +112,6 @@ export function ImpactSection({
             return (
               <Reveal key={metric.id} delay={index * 110}>
                 <article className="card card-hover group relative h-full overflow-hidden p-6 sm:p-7">
-                  {/* Corner wash */}
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-blush/70 transition-all duration-500 group-hover:scale-150 group-hover:bg-blush"
@@ -77,7 +122,7 @@ export function ImpactSection({
                       <Icon className="h-5 w-5" />
                     </span>
                     <span className="rounded-full bg-white px-2.5 py-1 font-mono text-[0.625rem] font-semibold tracking-wider text-muted uppercase ring-1 ring-mist">
-                      {metric.value !== null ? "Live Telemetry" : "Placeholder"}
+                      {metric.value !== null ? "Live Data" : "Loading"}
                     </span>
                   </div>
 

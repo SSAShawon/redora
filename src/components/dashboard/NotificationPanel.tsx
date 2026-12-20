@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BellIcon, CheckIcon, DropletIcon } from "@/components/ui/Icons";
-import { useRedoraDemo } from "@/components/providers/RedoraDemoProvider";
+import { BellIcon, DropletIcon } from "@/components/ui/Icons";
+
+const NOTIFICATIONS: {
+  id: string;
+  title: string;
+  description: string;
+  timeLabel: string;
+  read: boolean;
+}[] = [];
 
 export function NotificationPanel() {
-  const { notifications, markAllNotificationsRead } = useRedoraDemo();
+  const notifications = NOTIFICATIONS;
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = 0;
 
   useEffect(() => {
     if (!open) return;
@@ -71,23 +78,18 @@ export function NotificationPanel() {
                 Notifications
               </h3>
               <p className="mt-0.5 font-mono text-[0.625rem] tracking-wide text-muted">
-                {unreadCount} unread update{unreadCount === 1 ? "" : "s"}
+                {unreadCount} unread updates
               </p>
             </div>
 
-            {unreadCount > 0 ? (
-              <button
-                type="button"
-                onClick={markAllNotificationsRead}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-crimson transition-colors hover:bg-blush"
-              >
-                <CheckIcon className="h-3.5 w-3.5" />
-                <span>Mark read</span>
-              </button>
-            ) : null}
           </div>
 
           <ul className="mt-3 max-h-72 space-y-2.5 overflow-y-auto">
+            {notifications.length === 0 ? (
+              <li className="rounded-xl border border-mist-soft bg-white p-3 text-xs text-muted">
+                No notifications yet.
+              </li>
+            ) : null}
             {notifications.map((item) => (
               <li
                 key={item.id}

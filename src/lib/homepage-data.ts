@@ -16,7 +16,6 @@ export interface NavLinkItem {
 export interface ImpactMetric {
   id: "lives-saved" | "registered-donors" | "requests-fulfilled";
   label: string;
-  /** Populate from backend API once available; null renders placeholder state */
   value: string | null;
   placeholderLabel: string;
   commitment: string;
@@ -27,17 +26,6 @@ export interface WorkflowStep {
   title: string;
   description: string;
   detail: string;
-}
-
-export interface DonationRequestCardData {
-  id: string;
-  bloodGroup: BloodGroup;
-  location: string;
-  facilityLabel: string;
-  neededByLabel: string;
-  urgencyLabel: string;
-  statusLabel: string;
-  isSamplePreview?: boolean;
 }
 
 export const NAV_LINKS: NavLinkItem[] = [
@@ -64,7 +52,7 @@ export const DEFAULT_IMPACT_METRICS: ImpactMetric[] = [
     id: "lives-saved",
     label: "Lives Saved",
     value: null,
-    placeholderLabel: "Awaiting live sync",
+    placeholderLabel: "Loading...",
     commitment:
       "Tracks verified completed donations supporting patients across communities.",
   },
@@ -72,7 +60,7 @@ export const DEFAULT_IMPACT_METRICS: ImpactMetric[] = [
     id: "registered-donors",
     label: "Registered Donors",
     value: null,
-    placeholderLabel: "Awaiting live sync",
+    placeholderLabel: "Loading...",
     commitment:
       "Represents active donor profiles indexed by blood group, district, and upazila.",
   },
@@ -80,7 +68,7 @@ export const DEFAULT_IMPACT_METRICS: ImpactMetric[] = [
     id: "requests-fulfilled",
     label: "Blood Requests Fulfilled",
     value: null,
-    placeholderLabel: "Awaiting live sync",
+    placeholderLabel: "Loading...",
     commitment:
       "Measures urgent blood requests successfully matched and completed.",
   },
@@ -113,39 +101,3 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
   },
 ];
 
-/**
- * Illustrative card preview records used only when live request data
- * from the backend API is not yet supplied. Clearly labeled in the UI.
- */
-export const SAMPLE_REQUEST_PREVIEWS: DonationRequestCardData[] = [
-  {
-    id: "sample-1",
-    bloodGroup: "O+",
-    location: "District & Upazila (Sample)",
-    facilityLabel: "Medical Center Placeholder",
-    neededByLabel: "Date pending API",
-    urgencyLabel: "Sample Preview",
-    statusLabel: "Layout Preview",
-    isSamplePreview: true,
-  },
-  {
-    id: "sample-2",
-    bloodGroup: "A+",
-    location: "District & Upazila (Sample)",
-    facilityLabel: "General Hospital Placeholder",
-    neededByLabel: "Date pending API",
-    urgencyLabel: "Sample Preview",
-    statusLabel: "Layout Preview",
-    isSamplePreview: true,
-  },
-  {
-    id: "sample-3",
-    bloodGroup: "B-",
-    location: "District & Upazila (Sample)",
-    facilityLabel: "Clinic Facility Placeholder",
-    neededByLabel: "Date pending API",
-    urgencyLabel: "Sample Preview",
-    statusLabel: "Layout Preview",
-    isSamplePreview: true,
-  },
-];
