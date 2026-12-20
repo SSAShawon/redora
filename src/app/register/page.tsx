@@ -1,8 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import {
+  resizeImageToJpegDataUrl,
+  uploadAvatarImage,
+} from "@/lib/avatar-upload";
 import {
   districts,
   getUpazilasByDistrict,
@@ -25,7 +29,61 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState("");
+
   const availableUpazilas = getUpazilasByDistrict(districtId);
+
+  const handleAvatarChange = async (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      setAvatarFile(null);
+      setAvatarPreview(null);
+      setAvatarError("");
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setAvatarError("Please select a valid image file.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError("Please select an image smaller than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const preview = await resizeImageToJpegDataUrl(file, 256);
+      setAvatarFile(file);
+      setAvatarPreview(preview);
+      setAvatarError("");
+    } catch (err) {
+      setAvatarFile(null);
+      setAvatarPreview(null);
+      setAvatarError(
+        err instanceof Error
+          ? err.message
+          : "Please select a valid image file."
+      );
+    }
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    setAvatarError("");
+    const input = document.getElementById(
+      "reg-avatar"
+    ) as HTMLInputElement | null;
+    if (input) input.value = "";
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -62,10 +120,18 @@ export default function RegisterPage() {
     setLoading(true);
     const toastId = toast.loading(
       "Creating your account",
-      "Setting up your REDORA donor profile…"
+      avatarFile
+        ? "Uploading your avatar and setting up your profile…"
+        : "Setting up your REDORA profile…"
     );
 
     try {
+      let uploadedAvatarUrl: string | undefined;
+
+      if (avatarFile) {
+        uploadedAvatarUrl = await uploadAvatarImage(avatarFile, 512);
+      }
+
       const { error } = await authClient.signUp.email({
         name: String(formData.get("name")),
         email: String(formData.get("email")),
@@ -73,6 +139,7 @@ export default function RegisterPage() {
         bloodGroup: String(formData.get("bloodGroup")),
         district: selectedDistrict.name,
         upazila: upazilaName,
+        ...(uploadedAvatarUrl ? { image: uploadedAvatarUrl } : {}),
       });
 
       if (error) {
@@ -95,6 +162,9 @@ export default function RegisterPage() {
       setConfirmPassword("");
       setDistrictId("");
       setUpazilaName("");
+      setAvatarFile(null);
+      setAvatarPreview(null);
+      setAvatarError("");
     } catch (error) {
       console.error("Registration error:", error);
       toast.update(toastId, {
@@ -177,16 +247,53 @@ export default function RegisterPage() {
           <label htmlFor="reg-avatar" className="field-label">
             Profile Picture
           </label>
-          <input
-            id="reg-avatar"
-            name="avatar"
-            type="file"
-            accept="image/*"
-            className="input-field file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blush file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-burgundy hover:file:bg-mist"
-          />
-          <p className="mt-1.5 text-xs text-muted">
-            Image upload will be connected separately.
-          </p>
+
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-mist bg-blush text-base font-bold text-burgundy">
+              {avatarPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarPreview}
+                  alt="Selected avatar preview"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                "PH"
+              )}
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <input
+                id="reg-avatar"
+                name="avatar"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleAvatarChange}
+                className="input-field text-xs file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blush file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-burgundy hover:file:bg-mist"
+              />
+            </div>
+
+            {avatarFile ? (
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                className="btn btn-secondary btn-sm shrink-0"
+              >
+                Remove
+              </button>
+            ) : null}
+          </div>
+
+          {avatarError ? (
+            <p className="mt-1.5 text-xs font-medium text-crimson">
+              {avatarError}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-muted">
+              Optional. PNG, JPG, WEBP or GIF up to 5 MB — uploaded to imgBB
+              and saved as your profile avatar.
+            </p>
+          )}
         </div>
 
         <div>

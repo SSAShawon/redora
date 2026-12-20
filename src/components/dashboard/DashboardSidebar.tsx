@@ -62,6 +62,16 @@ function getLinksForRole(role: UserRole): SidebarLink[] {
         icon: <LayoutDashboardIcon className="h-4.5 w-4.5" />,
       },
       {
+        href: "/dashboard/create-donation-request",
+        label: "Create Request",
+        icon: <PlusCircleIcon className="h-4.5 w-4.5" />,
+      },
+      {
+        href: "/dashboard/my-donation-requests",
+        label: "My Donation Requests",
+        icon: <ListChecksIcon className="h-4.5 w-4.5" />,
+      },
+      {
         href: "/dashboard/all-blood-donation-request",
         label: "All Donation Requests",
         icon: <ListChecksIcon className="h-4.5 w-4.5" />,

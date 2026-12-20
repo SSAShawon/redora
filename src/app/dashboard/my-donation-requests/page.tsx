@@ -390,7 +390,9 @@ function MyDonationRequestsContent() {
           <button
             type="button"
             onClick={() =>
-              router.push(`/donation-requests/${row.id}?from=dashboard`)
+              router.push(
+                `/donation-requests/${row.id}?from=my-donation-requests`
+              )
             }
             title="View request details"
             className="btn btn-secondary btn-sm"
@@ -448,7 +450,7 @@ function MyDonationRequestsContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Donor Requests"
+        eyebrow="My Requests"
         title="My Donation Requests"
         description="View and manage the blood donation requests you have created."
         badge={
@@ -581,7 +583,7 @@ function MyDonationRequestsContent() {
 export default function MyDonationRequestsPage() {
   return (
     <DashboardLayout
-      allowedRoles={["donor"]}
+      allowedRoles={["donor", "volunteer"]}
       sectionName="My Donation Requests"
     >
       <MyDonationRequestsContent />

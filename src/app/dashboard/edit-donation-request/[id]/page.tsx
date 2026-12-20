@@ -408,7 +408,7 @@ function EditDonationRequestContent() {
 export default function EditDonationRequestPage() {
   return (
     <DashboardLayout
-      allowedRoles={["donor", "admin"]}
+      allowedRoles={["donor", "volunteer", "admin"]}
       sectionName="Edit Donation Request"
     >
       <EditDonationRequestContent />

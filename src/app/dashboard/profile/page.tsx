@@ -8,6 +8,10 @@ import {
 } from "react";
 import { BLOOD_GROUPS } from "@/lib/homepage-data";
 import { districts, getUpazilasByDistrict } from "@/lib/bangladesh-data";
+import {
+  resizeImageToJpegDataUrl,
+  uploadAvatarImage,
+} from "@/lib/avatar-upload";
 import { getRoleLabel } from "@/lib/auth-helpers";
 import { useDashboardSession } from "@/lib/use-dashboard-session";
 import { authClient } from "@/lib/auth-client";
@@ -39,70 +43,6 @@ interface ProfileData {
 }
 
 const AVATAR_SIZE = 256;
-
-function resizeAvatarToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onerror = () =>
-      reject(new Error("Could not read the selected image."));
-
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        reject(new Error("Could not read the selected image."));
-        return;
-      }
-
-      const image = new Image();
-
-      image.onerror = () =>
-        reject(new Error("Please select a valid image file."));
-
-      image.onload = () => {
-        const width = image.naturalWidth || image.width;
-        const height = image.naturalHeight || image.height;
-        const minSide = Math.min(width, height);
-
-        if (!minSide) {
-          reject(new Error("Please select a valid image file."));
-          return;
-        }
-
-        const canvas = document.createElement("canvas");
-        canvas.width = AVATAR_SIZE;
-        canvas.height = AVATAR_SIZE;
-
-        const context = canvas.getContext("2d");
-
-        if (!context) {
-          reject(
-            new Error("Image processing is not supported in this browser.")
-          );
-          return;
-        }
-
-        // Center-crop to a square and downscale before saving.
-        context.drawImage(
-          image,
-          (width - minSide) / 2,
-          (height - minSide) / 2,
-          minSide,
-          minSide,
-          0,
-          0,
-          AVATAR_SIZE,
-          AVATAR_SIZE
-        );
-
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
-      };
-
-      image.src = reader.result;
-    };
-
-    reader.readAsDataURL(file);
-  });
-}
 
 function ProfilePageContent() {
   const {
@@ -137,6 +77,7 @@ function ProfilePageContent() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
     displayAvatarUrl
   );
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
 
   const [error, setError] = useState("");
 
@@ -216,6 +157,7 @@ function ProfilePageContent() {
 
     setUpazilaInput(currentUpazila);
     setAvatarPreview(currentAvatar);
+    setAvatarFile(null);
     setError("");
     setEditing(true);
   };
@@ -224,6 +166,7 @@ function ProfilePageContent() {
     setEditing(false);
     setError("");
     setAvatarPreview(currentAvatar);
+    setAvatarFile(null);
   };
 
   const handleAvatarChange = async (
@@ -244,7 +187,8 @@ function ProfilePageContent() {
     }
 
     try {
-      const dataUrl = await resizeAvatarToDataUrl(file);
+      const dataUrl = await resizeImageToJpegDataUrl(file, AVATAR_SIZE);
+      setAvatarFile(file);
       setAvatarPreview(dataUrl);
       setError("");
     } catch (err) {
@@ -283,7 +227,9 @@ function ProfilePageContent() {
 
     const saveToastId = toast.loading(
       "Saving profile",
-      "Updating your account information…"
+      avatarFile
+        ? "Uploading your avatar and updating your profile…"
+        : "Updating your account information…"
     );
 
     try {
@@ -294,7 +240,10 @@ function ProfilePageContent() {
         upazila: upazilaInput,
       };
 
-      if ((avatarPreview ?? "") !== (currentAvatar ?? "")) {
+      if (avatarFile) {
+        // Upload the new avatar to imgBB and store the hosted URL.
+        payload.image = await uploadAvatarImage(avatarFile, AVATAR_SIZE);
+      } else if ((avatarPreview ?? "") !== (currentAvatar ?? "")) {
         payload.image = avatarPreview ?? "";
       }
 
@@ -318,7 +267,8 @@ function ProfilePageContent() {
       const updatedProfile: ProfileData = result.data;
 
       setProfile(updatedProfile);
-      setAvatarPreview(updatedProfile.image ?? null);
+      setAvatarPreview(updatedProfile.image || null);
+      setAvatarFile(null);
 
       // Refresh Better Auth session so other dashboard components
       // receive the updated user information.
@@ -477,8 +427,9 @@ function ProfilePageContent() {
                 />
 
                 <p className="mt-1.5 text-xs text-muted">
-                  Choose an image up to 5 MB. It is cropped to a square and
-                  saved to your account when you click Save Changes.
+                  Choose an image up to 5 MB. It is cropped to a square,
+                  uploaded to imgBB and saved to your account when you click
+                  Save Changes.
                 </p>
               </div>
             ) : null}

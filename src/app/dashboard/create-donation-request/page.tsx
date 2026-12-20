@@ -38,7 +38,7 @@ interface CreateRequestResponse {
 }
 
 function CreateDonationRequestContent() {
-  const { displayName, displayEmail } = useDashboardSession();
+  const { displayName, displayEmail, effectiveRole } = useDashboardSession();
   const toast = useToast();
 
   const [recipientName, setRecipientName] = useState("");
@@ -205,7 +205,9 @@ function CreateDonationRequestContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Donor Actions"
+        eyebrow={
+          effectiveRole === "volunteer" ? "Volunteer Actions" : "Donor Actions"
+        }
         title="Create blood donation request"
         description="Submit a structured blood request with hospital location and timing details. New requests are saved to the REDORA database with Pending status."
         actions={
@@ -506,7 +508,7 @@ function CreateDonationRequestContent() {
 export default function CreateDonationRequestPage() {
   return (
     <DashboardLayout
-      allowedRoles={["donor"]}
+      allowedRoles={["donor", "volunteer"]}
       sectionName="Create Donation Request"
     >
       <CreateDonationRequestContent />

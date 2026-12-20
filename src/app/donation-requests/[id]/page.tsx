@@ -97,24 +97,31 @@ function DonationRequestDetailContent({
 
   const isAuthenticated = Boolean(session?.user);
 
-  const fromDashboard = searchParams.get("from") === "dashboard";
+  const fromParam = searchParams.get("from");
+  const fromMyRequests = fromParam === "my-donation-requests";
+  const fromDashboard = fromParam === "dashboard";
   const isStaffRole =
     sessionUser?.role === "admin" || sessionUser?.role === "volunteer";
 
-  const backLink = fromDashboard
-    ? isStaffRole
-      ? {
-          href: "/dashboard/all-blood-donation-request",
-          label: "Back to Dashboard Requests",
-        }
+  const backLink = fromMyRequests
+    ? {
+        href: "/dashboard/my-donation-requests",
+        label: "Back to My Requests",
+      }
+    : fromDashboard
+      ? isStaffRole
+        ? {
+            href: "/dashboard/all-blood-donation-request",
+            label: "Back to Dashboard Requests",
+          }
+        : {
+            href: "/dashboard/my-donation-requests",
+            label: "Back to My Requests",
+          }
       : {
-          href: "/dashboard/my-donation-requests",
-          label: "Back to My Requests",
-        }
-    : {
-        href: "/donation-requests",
-        label: "Back to Pending Requests",
-      };
+          href: "/donation-requests",
+          label: "Back to Pending Requests",
+        };
 
   const [request, setRequest] = useState<DonationRequest | null>(null);
   const [isLoading, setIsLoading] = useState(true);
