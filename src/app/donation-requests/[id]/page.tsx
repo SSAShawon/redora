@@ -536,11 +536,21 @@ function DonationRequestDetailContent({
             </p>
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-end">
-              <Link href="/register" className="btn btn-secondary">
+              <Link
+                href={`/register?redirect=${encodeURIComponent(
+                  `/donation-requests/${id}`
+                )}`}
+                className="btn btn-secondary"
+              >
                 Join as a Donor
               </Link>
 
-              <Link href="/login" className="btn btn-primary">
+              <Link
+                href={`/login?redirect=${encodeURIComponent(
+                  `/donation-requests/${id}`
+                )}`}
+                className="btn btn-primary"
+              >
                 Sign In to Donate
               </Link>
             </div>

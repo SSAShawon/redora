@@ -21,6 +21,9 @@ function LoginPageContent() {
     !redirectParam.startsWith("//")
       ? redirectParam
       : "/";
+  const registerHref = redirectParam
+    ? `/register?redirect=${encodeURIComponent(redirectTarget)}`
+    : "/register";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,7 +80,7 @@ function LoginPageContent() {
         <>
           New to REDORA?{" "}
           <Link
-            href="/register"
+            href={registerHref}
             className="link-underline font-semibold text-crimson"
           >
             Create a donor account

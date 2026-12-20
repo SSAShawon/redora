@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { Suspense, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import {
   resizeImageToJpegDataUrl,
@@ -19,8 +20,22 @@ const bloodGroups = [
   "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
 ];
 
-export default function RegisterPage() {
+function RegisterPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const toast = useToast();
+
+  // Only allow internal relative paths to avoid open redirects.
+  const redirectParam = searchParams.get("redirect");
+  const redirectTarget =
+    redirectParam &&
+    redirectParam.startsWith("/") &&
+    !redirectParam.startsWith("//")
+      ? redirectParam
+      : "/";
+  const loginHref = redirectParam
+    ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
+    : "/login";
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -154,7 +169,7 @@ export default function RegisterPage() {
       toast.update(toastId, {
         type: "success",
         title: "Account created",
-        message: "Welcome to REDORA — you can sign in now.",
+        message: "Welcome to REDORA — your donor profile is ready.",
         duration: 5000,
       });
       form.reset();
@@ -165,6 +180,11 @@ export default function RegisterPage() {
       setAvatarFile(null);
       setAvatarPreview(null);
       setAvatarError("");
+
+      // Registration signs the user in automatically — redirect to the
+      // intended page (or home) instead of leaving them on the form.
+      router.push(redirectTarget);
+      router.refresh();
     } catch (error) {
       console.error("Registration error:", error);
       toast.update(toastId, {
@@ -195,7 +215,7 @@ export default function RegisterPage() {
         <>
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={loginHref}
             className="link-underline font-semibold text-crimson"
           >
             Sign in instead
@@ -443,5 +463,19 @@ export default function RegisterPage() {
         </button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-ivory text-sm text-muted">
+          Loading registration…
+        </div>
+      }
+    >
+      <RegisterPageContent />
+    </Suspense>
   );
 }
