@@ -183,11 +183,8 @@ function EditRequestModalForm({
       </div>
 
       <div>
-        <label
-          htmlFor="edit-request-message"
-          className="mb-1.5 block text-sm font-medium text-[#242124]"
-        >
-          Request Message <span className="text-[#B91C35]">*</span>
+        <label htmlFor="edit-request-message" className="field-label">
+          Request Message <span className="text-crimson">*</span>
         </label>
         <textarea
           id="edit-request-message"
@@ -195,31 +192,44 @@ function EditRequestModalForm({
           required
           value={requestMessage}
           onChange={(e) => setRequestMessage(e.target.value)}
-          className="w-full rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-sm text-[#242124] outline-none focus:border-[#B91C35] focus:ring-2 focus:ring-[#FCEAEC]"
+          className="input-field resize-y"
         />
       </div>
 
       {error ? (
-        <p className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-[#B91C35]">
+        <p
+          role="alert"
+          className="rounded-xl border border-[#F0C4CB] bg-[#FDECEE] px-4 py-2.5 text-xs font-medium text-crimson"
+        >
           {error}
         </p>
       ) : null}
 
-      <div className="flex flex-col-reverse gap-2.5 border-t border-[#F5E4E7] pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2.5 border-t border-mist-soft pt-4 sm:flex-row sm:justify-end">
         <button
           type="button"
           onClick={onClose}
           disabled={isSaving}
-          className="rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-sm font-semibold text-[#242124] hover:bg-[#FFF8F7] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-secondary disabled:opacity-60"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSaving}
-          className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary disabled:opacity-60"
         >
-          {isSaving ? "Saving..." : "Save Changes"}
+          {isSaving ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/40 border-t-white"
+              />
+              Saving…
+            </>
+          ) : (
+            "Save Changes"
+          )}
         </button>
       </div>
     </form>

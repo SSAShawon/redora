@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { InfoIcon, MailIcon, ShieldCheckIcon } from "@/components/ui/Icons";
+import { ArrowRightIcon, InfoIcon, MailIcon, ShieldCheckIcon } from "@/components/ui/Icons";
+import { Reveal } from "@/components/ui/Reveal";
 
 interface ContactFormValues {
   name: string;
@@ -79,67 +80,75 @@ export function ContactSection() {
     setValidatedPreviewNotice(true);
   };
 
+  const inputClass = (hasError: boolean, extra = "") =>
+    `input-field ${extra} ${hasError ? "[border-color:#B91C35] [background:#FFFAFA]" : ""}`;
+
   return (
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="border-t border-[#F1D8DC] bg-[#FFF8F7] py-16 sm:py-24"
+      className="border-t border-mist bg-ivory py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left Column: Context & Guidance */}
-          <div className="lg:col-span-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B91C35]">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-14">
+          {/* ── Context & guidance ── */}
+          <Reveal className="lg:col-span-5">
+            <p className="eyebrow flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-px w-6 bg-crimson/60"
+              />
               Get in Touch
             </p>
             <h2
               id="contact-heading"
-              className="mt-2 text-3xl font-bold tracking-tight text-[#242124] sm:text-4xl"
+              className="display-heading mt-3 text-3xl sm:text-4xl"
             >
-              Questions or Community Support
+              Questions or community support
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-[#77717A]">
-              Reach out regarding donor coordination, blood drive partnerships,
-              or platform feedback. Our contact workflow is structured and ready
-              to connect with the backend messaging service.
+            <p className="mt-4 text-base leading-relaxed text-muted">
+              Reach out regarding donor coordination, blood drive
+              partnerships, or platform feedback. Our contact workflow is
+              structured and ready to connect with the backend messaging
+              service.
             </p>
 
             <div className="mt-8 space-y-4">
-              <div className="flex items-start gap-3.5 rounded-2xl border border-[#F1D8DC] bg-white p-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FCEAEC] text-[#B91C35]">
+              <div className="card flex items-start gap-3.5 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blush text-crimson">
                   <MailIcon className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#242124]">
+                  <h3 className="text-sm font-semibold text-ink">
                     General Inquiries
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#77717A]">
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
                     Official support email address will be published once the
                     contact service is connected.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5 rounded-2xl border border-[#F1D8DC] bg-white p-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FCEAEC] text-[#B91C35]">
+              <div className="card flex items-start gap-3.5 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blush text-crimson">
                   <ShieldCheckIcon className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#242124]">
-                    Looking for Urgent Blood Support?
+                  <h3 className="text-sm font-semibold text-ink">
+                    Looking for urgent blood support?
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#77717A]">
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
                     Use{" "}
                     <Link
                       href="/search"
-                      className="font-semibold text-[#B91C35] hover:underline"
+                      className="link-underline font-semibold text-crimson"
                     >
                       Search Donors
                     </Link>{" "}
                     or visit{" "}
                     <Link
                       href="/donation-requests"
-                      className="font-semibold text-[#B91C35] hover:underline"
+                      className="link-underline font-semibold text-crimson"
                     >
                       Donation Requests
                     </Link>{" "}
@@ -148,21 +157,18 @@ export function ContactSection() {
                 </div>
               </div>
             </div>
-          </div>
+          </Reveal>
 
-          {/* Right Column: Validated Contact Form */}
-          <div className="lg:col-span-7">
+          {/* ── Validated contact form ── */}
+          <Reveal delay={120} className="lg:col-span-7">
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-3xl border border-[#F1D8DC] bg-white p-6 shadow-lg shadow-[#8F1830]/5 sm:p-8"
+              className="card rounded-3xl p-6 shadow-[var(--shadow-card-hover)] sm:p-8"
             >
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="contact-name"
-                    className="mb-2 block text-sm font-medium text-[#242124]"
-                  >
+                  <label htmlFor="contact-name" className="field-label">
                     Name
                   </label>
                   <input
@@ -176,28 +182,23 @@ export function ContactSection() {
                       handleFieldChange("name", event.target.value)
                     }
                     aria-invalid={Boolean(errors.name)}
-                    aria-describedby={errors.name ? "contact-name-error" : undefined}
-                    className={`w-full rounded-xl border px-4 py-3 text-sm text-[#242124] outline-none transition placeholder:text-[#77717A]/70 focus:ring-2 ${
-                      errors.name
-                        ? "border-[#B91C35] bg-[#FFF8F7] focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                        : "border-[#E8D5D8] bg-white focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                    }`}
+                    aria-describedby={
+                      errors.name ? "contact-name-error" : undefined
+                    }
+                    className={inputClass(Boolean(errors.name))}
                   />
-                  {errors.name && (
+                  {errors.name ? (
                     <p
                       id="contact-name-error"
-                      className="mt-1.5 text-xs font-medium text-[#B91C35]"
+                      className="mt-1.5 text-xs font-medium text-crimson"
                     >
                       {errors.name}
                     </p>
-                  )}
+                  ) : null}
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="contact-email"
-                    className="mb-2 block text-sm font-medium text-[#242124]"
-                  >
+                  <label htmlFor="contact-email" className="field-label">
                     Email
                   </label>
                   <input
@@ -214,28 +215,21 @@ export function ContactSection() {
                     aria-describedby={
                       errors.email ? "contact-email-error" : undefined
                     }
-                    className={`w-full rounded-xl border px-4 py-3 text-sm text-[#242124] outline-none transition placeholder:text-[#77717A]/70 focus:ring-2 ${
-                      errors.email
-                        ? "border-[#B91C35] bg-[#FFF8F7] focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                        : "border-[#E8D5D8] bg-white focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                    }`}
+                    className={inputClass(Boolean(errors.email))}
                   />
-                  {errors.email && (
+                  {errors.email ? (
                     <p
                       id="contact-email-error"
-                      className="mt-1.5 text-xs font-medium text-[#B91C35]"
+                      className="mt-1.5 text-xs font-medium text-crimson"
                     >
                       {errors.email}
                     </p>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
               <div className="mt-5">
-                <label
-                  htmlFor="contact-subject"
-                  className="mb-2 block text-sm font-medium text-[#242124]"
-                >
+                <label htmlFor="contact-subject" className="field-label">
                   Subject
                 </label>
                 <input
@@ -251,27 +245,20 @@ export function ContactSection() {
                   aria-describedby={
                     errors.subject ? "contact-subject-error" : undefined
                   }
-                  className={`w-full rounded-xl border px-4 py-3 text-sm text-[#242124] outline-none transition placeholder:text-[#77717A]/70 focus:ring-2 ${
-                    errors.subject
-                      ? "border-[#B91C35] bg-[#FFF8F7] focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                      : "border-[#E8D5D8] bg-white focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                  }`}
+                  className={inputClass(Boolean(errors.subject))}
                 />
-                {errors.subject && (
+                {errors.subject ? (
                   <p
                     id="contact-subject-error"
-                    className="mt-1.5 text-xs font-medium text-[#B91C35]"
+                    className="mt-1.5 text-xs font-medium text-crimson"
                   >
                     {errors.subject}
                   </p>
-                )}
+                ) : null}
               </div>
 
               <div className="mt-5">
-                <label
-                  htmlFor="contact-message"
-                  className="mb-2 block text-sm font-medium text-[#242124]"
-                >
+                <label htmlFor="contact-message" className="field-label">
                   Message
                 </label>
                 <textarea
@@ -287,55 +274,50 @@ export function ContactSection() {
                   aria-describedby={
                     errors.message ? "contact-message-error" : undefined
                   }
-                  className={`w-full resize-y rounded-xl border px-4 py-3 text-sm text-[#242124] outline-none transition placeholder:text-[#77717A]/70 focus:ring-2 ${
-                    errors.message
-                      ? "border-[#B91C35] bg-[#FFF8F7] focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                      : "border-[#E8D5D8] bg-white focus:border-[#B91C35] focus:ring-[#FCEAEC]"
-                  }`}
+                  className={`${inputClass(Boolean(errors.message))} resize-y`}
                 />
-                {errors.message && (
+                {errors.message ? (
                   <p
                     id="contact-message-error"
-                    className="mt-1.5 text-xs font-medium text-[#B91C35]"
+                    className="mt-1.5 text-xs font-medium text-crimson"
                   >
                     {errors.message}
                   </p>
-                )}
+                ) : null}
               </div>
 
-              {validatedPreviewNotice && (
+              {validatedPreviewNotice ? (
                 <div
                   role="status"
-                  className="mt-5 flex items-start gap-3 rounded-xl border border-[#E7C6CC] bg-[#FFF8F7] p-4 text-sm text-[#242124]"
+                  className="animate-fade-up mt-5 flex items-start gap-3 rounded-xl border border-mist bg-ivory px-4 py-3.5 text-sm"
                 >
-                  <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+                  <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
                   <div>
-                    <p className="font-semibold text-[#8F1830]">
+                    <p className="font-semibold text-burgundy">
                       Form validated — backend contact API not yet connected
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#77717A]">
+                    <p className="mt-1 text-xs leading-relaxed text-muted">
                       Your message details passed client-side validation, but no
                       message was transmitted because a contact submission
                       endpoint is not yet configured on the server.
                     </p>
                   </div>
                 </div>
-              )}
+              ) : null}
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs text-[#77717A]">
-                  Frontend validation active. Ready for API endpoint integration.
+                <p className="text-xs text-muted">
+                  Frontend validation active. Ready for API endpoint
+                  integration.
                 </p>
 
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center rounded-xl bg-[#B91C35] px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-[#B91C35]/20 transition-colors hover:bg-[#8F1830] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C35] focus-visible:ring-offset-2"
-                >
-                  Send Message
+                <button type="submit" className="btn btn-primary group">
+                  <span>Send Message</span>
+                  <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </button>
               </div>
             </form>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>

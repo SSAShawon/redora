@@ -1,21 +1,25 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/ui/ToastProvider";
+import { AuthShell } from "@/components/layout/AuthShell";
+import { EyeIcon, EyeOffIcon, LockIcon } from "@/components/ui/Icons";
 
 export default function LoginPage() {
   const router = useRouter();
+  const toast = useToast();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
+    if (loading) return;
     setLoading(true);
 
     try {
@@ -25,20 +29,23 @@ export default function LoginPage() {
       });
 
       if (error) {
-        setMessage(error.message || "Invalid email or password.");
+        toast.error(
+          "Sign in failed",
+          error.message || "Invalid email or password."
+        );
         return;
       }
 
-      setMessage("Login successful! Redirecting...");
-
+      toast.success("Welcome back!", "Signing you in to REDORA.");
       router.push("/");
       router.refresh();
     } catch (error) {
       console.error("Login error:", error);
-      setMessage(
+      toast.error(
+        "Something went wrong",
         error instanceof Error
           ? error.message
-          : "Something went wrong. Please try again."
+          : "Please check your connection and try again."
       );
     } finally {
       setLoading(false);
@@ -46,85 +53,107 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#fff8f7] px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <h1 className="text-4xl font-bold tracking-tight text-[#b91c35]">
-            REDORA
-          </h1>
+    <AuthShell
+      eyebrow="Donor Sign In"
+      title={
+        <>
+          Welcome back —
+          <br />
+          <em className="font-normal text-[#F7C9D2] italic">hope needs you.</em>
+        </>
+      }
+      subtitle="Sign in to respond to donation requests, manage your contributions, and keep your donor profile ready for the next call."
+      footer={
+        <>
+          New to REDORA?{" "}
+          <Link
+            href="/register"
+            className="link-underline font-semibold text-crimson"
+          >
+            Create a donor account
+          </Link>
+        </>
+      }
+    >
+      <p className="eyebrow">Sign In</p>
+      <h1 className="display-heading mt-2.5 text-3xl sm:text-[2.25rem]">
+        Continue your journey.
+      </h1>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        Enter your credentials to reach your workspace.
+      </p>
 
-          <p className="mt-2 text-sm text-gray-600">
-            Every Drop. A New Hope.
-          </p>
-
-          <h2 className="mt-8 text-2xl font-bold text-gray-900">
-            Welcome Back!
-          </h2>
-
-          <p className="mt-2 text-sm text-gray-600">
-            Sign in to continue your journey with REDORA.
-          </p>
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <div>
+          <label htmlFor="login-email" className="field-label">
+            Email Address
+          </label>
+          <input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="input-field"
+          />
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-5 rounded-2xl border border-red-100 bg-white p-6 shadow-xl shadow-red-100/40 sm:p-8"
-        >
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">
-              Email Address
-            </label>
-
-            <input
-              type="email"
-              placeholder="example@email.com"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-[#b91c35] focus:ring-2 focus:ring-red-100"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="login-password" className="field-label">
               Password
             </label>
-
+            <span className="text-[0.6875rem] text-muted">
+              <LockIcon className="mr-1 inline h-3 w-3 align-[-2px]" />
+              Secured session
+            </span>
+          </div>
+          <div className="relative">
             <input
-              type="password"
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               placeholder="Enter your password"
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-[#b91c35] focus:ring-2 focus:ring-red-100"
+              className="input-field pr-12"
             />
-          </div>
-
-          {message && (
-            <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-[#b91c35]">
-              {message}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-[#b91c35] py-3.5 font-semibold text-white transition hover:bg-[#991b30] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Signing In..." : "Sign In"}
-          </button>
-
-          <p className="text-center text-sm text-gray-600">
-            Don't have an account?{" "}
-            <a
-              href="/register"
-              className="font-semibold text-[#b91c35] hover:underline"
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted transition-colors duration-200 hover:bg-blush hover:text-burgundy"
             >
-              Create Account
-            </a>
-          </p>
-        </form>
-      </div>
-    </main>
+              {showPassword ? (
+                <EyeOffIcon className="h-4 w-4" />
+              ) : (
+                <EyeIcon className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn btn-primary btn-lg btn-block"
+        >
+          {loading ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/40 border-t-white"
+              />
+              Signing In…
+            </>
+          ) : (
+            "Sign In"
+          )}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

@@ -13,6 +13,7 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Reveal } from "@/components/ui/Reveal";
 import {
   DropletIcon,
   InfoIcon,
@@ -108,19 +109,20 @@ function SearchDonorsContent() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <PageHeader
           eyebrow="Donor Discovery"
-          title="Search Blood Donors"
+          title="Search blood donors"
           description="Search registered community donors by blood group, district, and upazila. Private emails and phone numbers are never exposed publicly."
           badge={
-            <span className="rounded-full border border-[#F1D8DC] bg-white px-3 py-1 text-xs font-semibold text-[#8F1830]">
+            <span className="rounded-full border border-mist bg-white px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-burgundy">
               Demo Donor Directory
             </span>
           }
         />
 
-        {/* Search Form */}
+        {/* Search console */}
         <form
           onSubmit={handleSubmit}
-          className="mt-6 rounded-2xl border border-[#F1D8DC] bg-white p-5 shadow-sm shadow-[#8F1830]/5 sm:p-6"
+          className="card mt-6 p-5 sm:p-6"
+          role="search"
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
             <FormSelect
@@ -168,9 +170,17 @@ function SearchDonorsContent() {
             <div className="flex items-end gap-2.5 sm:col-span-2 lg:col-span-3">
               <button
                 type="submit"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#8F1830]"
+                disabled={isSearching}
+                className="btn btn-primary flex-1"
               >
-                <SearchIcon className="h-4 w-4" />
+                {isSearching ? (
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/40 border-t-white"
+                  />
+                ) : (
+                  <SearchIcon className="h-4 w-4" />
+                )}
                 <span>Search Donors</span>
               </button>
 
@@ -178,7 +188,7 @@ function SearchDonorsContent() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-sm font-semibold text-[#242124] hover:bg-[#FFF8F7]"
+                  className="btn btn-secondary"
                 >
                   Clear
                 </button>
@@ -186,8 +196,8 @@ function SearchDonorsContent() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 text-xs text-[#77717A]">
-            <InfoIcon className="h-3.5 w-3.5 shrink-0 text-[#B91C35]" />
+          <div className="mt-4 flex items-center gap-2 border-t border-mist-soft pt-3.5 text-xs text-muted">
+            <InfoIcon className="h-3.5 w-3.5 shrink-0 text-crimson" />
             <span>
               Results reflect illustrative demo donor profiles until the live
               donor search API is connected.
@@ -213,7 +223,7 @@ function SearchDonorsContent() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
+                  className="btn btn-primary"
                 >
                   Reset Search
                 </button>
@@ -221,9 +231,9 @@ function SearchDonorsContent() {
             />
           ) : (
             <div className="space-y-4">
-              <p className="text-sm text-[#77717A]">
+              <p className="text-sm text-muted">
                 Showing{" "}
-                <span className="font-semibold text-[#242124]">
+                <span className="font-semibold text-ink">
                   {matchedDonors.length}
                 </span>{" "}
                 matching demo donor{matchedDonors.length === 1 ? "" : "s"}
@@ -237,55 +247,59 @@ function SearchDonorsContent() {
               </p>
 
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {matchedDonors.map((donor) => (
-                  <article
-                    key={donor.id}
-                    className="rounded-2xl border border-[#F1D8DC] bg-white p-6 shadow-xs shadow-[#8F1830]/5 transition-all hover:border-[#DFB1BA] hover:shadow-md"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FCEAEC] text-sm font-bold text-[#8F1830]">
-                          {donor.name.charAt(0).toUpperCase()}
+                {matchedDonors.map((donor, index) => (
+                  <Reveal key={donor.id} delay={index * 70}>
+                    <article className="card card-hover group relative overflow-hidden p-6">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-14 -right-14 h-36 w-36 rounded-full bg-blush/70 transition-all duration-500 group-hover:scale-150"
+                      />
+
+                      <div className="relative flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="font-display flex h-12 w-12 items-center justify-center rounded-full bg-blush text-lg font-semibold text-burgundy transition-all duration-300 group-hover:bg-crimson group-hover:text-white">
+                            {donor.name.charAt(0).toUpperCase()}
+                          </span>
+                          <div>
+                            <h2 className="font-display text-base font-semibold tracking-tight text-ink">
+                              {donor.name}
+                            </h2>
+                            <p className="font-mono text-[0.625rem] tracking-wider text-muted uppercase">
+                              Demo Donor Profile
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="font-display inline-flex h-10 min-w-11 items-center justify-center rounded-xl bg-crimson px-2.5 text-base font-semibold text-white shadow-[0_12px_24px_-14px_rgba(185,28,53,0.7)] transition-transform duration-300 group-hover:-translate-y-0.5">
+                          {donor.bloodGroup}
                         </span>
-                        <div>
-                          <h2 className="text-base font-bold text-[#242124]">
-                            {donor.name}
-                          </h2>
-                          <p className="text-xs text-[#77717A]">
-                            Demo Donor Profile
-                          </p>
+                      </div>
+
+                      <div className="relative mt-5 space-y-2.5 text-sm text-muted">
+                        <div className="flex items-center gap-2">
+                          <MapPinIcon className="h-4 w-4 shrink-0 text-crimson" />
+                          <span>
+                            {donor.upazila}, {donor.district}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <DropletIcon className="h-4 w-4 shrink-0 text-crimson" />
+                          <span>
+                            {donor.totalDonations} recorded demo donation
+                            {donor.totalDonations === 1 ? "" : "s"}
+                          </span>
                         </div>
                       </div>
 
-                      <span className="inline-flex h-10 min-w-11 items-center justify-center rounded-xl bg-[#B91C35] px-2.5 text-sm font-bold text-white">
-                        {donor.bloodGroup}
-                      </span>
-                    </div>
-
-                    <div className="mt-5 space-y-2 text-sm text-[#77717A]">
-                      <div className="flex items-center gap-2">
-                        <MapPinIcon className="h-4 w-4 shrink-0 text-[#B91C35]" />
-                        <span>
-                          {donor.upazila}, {donor.district}
+                      <div className="relative mt-5 flex items-center justify-between border-t border-mist-soft pt-4">
+                        <StatusBadge status={donor.availability} />
+                        <span className="inline-flex items-center gap-1 text-xs text-muted">
+                          <UserIcon className="h-3.5 w-3.5" />
+                          <span>Privacy protected</span>
                         </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <DropletIcon className="h-4 w-4 shrink-0 text-[#B91C35]" />
-                        <span>
-                          {donor.totalDonations} recorded demo donation
-                          {donor.totalDonations === 1 ? "" : "s"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between border-t border-[#F5E4E7] pt-4">
-                      <StatusBadge status={donor.availability} />
-                      <span className="inline-flex items-center gap-1 text-xs text-[#77717A]">
-                        <UserIcon className="h-3.5 w-3.5" />
-                        <span>Privacy protected</span>
-                      </span>
-                    </div>
-                  </article>
+                    </article>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -298,7 +312,7 @@ function SearchDonorsContent() {
 
 export default function SearchPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFF8F7] text-[#242124]">
+    <div className="flex min-h-screen flex-col text-ink">
       <Navbar />
       <Suspense
         fallback={

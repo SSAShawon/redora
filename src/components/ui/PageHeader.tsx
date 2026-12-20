@@ -16,28 +16,32 @@ export function PageHeader({
   actions,
 }: PageHeaderProps) {
   return (
-    <div className="flex flex-col justify-between gap-4 border-b border-[#F1D8DC] pb-6 sm:flex-row sm:items-end">
+    <div className="flex flex-col justify-between gap-5 border-b border-mist pb-6 sm:flex-row sm:items-end">
       <div className="max-w-2xl">
         {eyebrow ? (
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B91C35]">
+          <p className="eyebrow flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="inline-block h-px w-6 bg-crimson/60"
+            />
             {eyebrow}
           </p>
         ) : null}
-        <div className="mt-1.5 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-[#242124] sm:text-3xl">
+        <div className="mt-2.5 flex flex-wrap items-center gap-3">
+          <h1 className="display-heading text-[1.75rem] sm:text-4xl">
             {title}
           </h1>
           {badge}
         </div>
         {description ? (
-          <p className="mt-2 text-sm leading-relaxed text-[#77717A] sm:text-base">
+          <p className="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">
             {description}
           </p>
         ) : null}
       </div>
 
       {actions ? (
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
           {actions}
         </div>
       ) : null}

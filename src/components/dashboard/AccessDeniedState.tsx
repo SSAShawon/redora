@@ -18,35 +18,32 @@ export function AccessDeniedState({
   return (
     <div
       role="alert"
-      className="mx-auto max-w-xl rounded-2xl border border-[#F1D8DC] bg-white p-8 text-center shadow-sm shadow-[#8F1830]/5"
+      className="animate-fade-up mx-auto max-w-xl rounded-3xl border border-mist bg-white p-8 text-center shadow-[var(--shadow-card)] sm:p-10"
     >
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCEAEC] text-[#B91C35]">
-        <LockIcon className="h-7 w-7" />
+      <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blush text-crimson">
+        <LockIcon className="h-8 w-8" />
+        <span
+          aria-hidden="true"
+          className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full bg-burgundy ring-4 ring-white"
+        />
       </span>
 
-      <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#242124]">
-        Access Restricted
-      </h1>
+      <h1 className="display-heading mt-6 text-2xl">Access restricted</h1>
 
-      <p className="mt-3 text-sm leading-relaxed text-[#77717A]">
-        Your current role (<strong className="text-[#242124]">{getRoleLabel(currentRole)}</strong>)
+      <p className="mt-3.5 text-sm leading-relaxed text-muted">
+        Your current role (
+        <strong className="text-ink">{getRoleLabel(currentRole)}</strong>)
         does not have permission to view{" "}
-        <strong className="text-[#242124]">{sectionName}</strong>. This
-        workspace requires <strong className="text-[#8F1830]">{allowedText}</strong>{" "}
+        <strong className="text-ink">{sectionName}</strong>. This workspace
+        requires <strong className="text-burgundy">{allowedText}</strong>{" "}
         access.
       </p>
 
-      <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center justify-center rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#8F1830]"
-        >
+      <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+        <Link href="/dashboard" className="btn btn-primary">
           Return to My Dashboard
         </Link>
-        <Link
-          href="/"
-          className="inline-flex items-center justify-center rounded-xl border border-[#E8D5D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#242124] transition-colors hover:bg-[#FFF8F7]"
-        >
+        <Link href="/" className="btn btn-secondary">
           Go to Homepage
         </Link>
       </div>

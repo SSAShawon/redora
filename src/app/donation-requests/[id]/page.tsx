@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, use, useEffect, useState } from "react";
@@ -12,10 +11,10 @@ import { Modal } from "@/components/ui/Modal";
 import { FormInput } from "@/components/ui/FormInput";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { useToast } from "@/components/ui/ToastProvider";
 import {
   BuildingIcon,
   CalendarIcon,
-  CheckIcon,
   ChevronLeftIcon,
   ClockIcon,
   HeartHandshakeIcon,
@@ -59,12 +58,33 @@ function formatDate(value: string) {
   });
 }
 
+function DetailTile({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl border border-mist-soft bg-ivory/60 p-4 transition-colors duration-200 hover:bg-ivory">
+      <dt className="flex items-center gap-2 font-mono text-[0.625rem] font-semibold tracking-[0.14em] text-muted uppercase">
+        <span className="text-crimson">{icon}</span>
+        <span>{label}</span>
+      </dt>
+      <dd className="mt-2 text-sm font-semibold text-ink">{children}</dd>
+    </div>
+  );
+}
+
 function DonationRequestDetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const toast = useToast();
 
   const { data: session, isPending: sessionLoading } =
     authClient.useSession();
@@ -79,8 +99,6 @@ function DonationRequestDetailContent({
 
   const [modalOpen, setModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [actionError, setActionError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -155,7 +173,6 @@ function DonationRequestDetailContent({
 
     try {
       setIsSubmitting(true);
-      setActionError("");
 
       const response = await fetch(
         `${API_URL}/api/donation-requests/${id}/accept`,
@@ -194,13 +211,16 @@ function DonationRequestDetailContent({
         );
       }
 
-      setSuccessMessage(
-        payload.message || "You have successfully accepted this request."
+      toast.success(
+        "Donation commitment confirmed!",
+        payload.message ||
+          "You have accepted this request. Its status is now In Progress."
       );
 
       setModalOpen(false);
     } catch (err) {
-      setActionError(
+      toast.error(
+        "Could not accept request",
         err instanceof Error
           ? err.message
           : "Something went wrong. Please try again."
@@ -221,7 +241,7 @@ function DonationRequestDetailContent({
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <Link
             href="/donation-requests"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#8F1830] hover:underline"
+            className="link-underline inline-flex items-center gap-1.5 text-sm font-semibold text-burgundy"
           >
             <ChevronLeftIcon className="h-4 w-4" />
             <span>Back to Pending Requests</span>
@@ -241,7 +261,7 @@ function DonationRequestDetailContent({
                 action={
                   <Link
                     href="/donation-requests"
-                    className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
+                    className="btn btn-primary"
                   >
                     Browse Pending Requests
                   </Link>
@@ -249,48 +269,32 @@ function DonationRequestDetailContent({
               />
             </div>
           ) : (
-            <div className="mt-6 space-y-6">
-              {successMessage && (
-                <div
-                  role="status"
-                  className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900"
-                >
-                  <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-                  <div>
-                    <p className="font-bold">
-                      Donation Commitment Confirmed!
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-emerald-800">
-                      {successMessage} The request status is now{" "}
-                      <strong>In Progress</strong>.
-                    </p>
-                  </div>
-                </div>
-              )}
+            <div className="animate-fade-up mt-6 space-y-6">
+              <article className="card overflow-hidden">
+                {/* Header band */}
+                <div className="relative border-b border-mist-soft bg-gradient-to-br from-ivory via-white to-blush-soft/60 p-6 sm:p-8">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-10 -right-8 h-40 w-40 rounded-full bg-blush blur-2xl"
+                  />
 
-              <article className="overflow-hidden rounded-3xl border border-[#F1D8DC] bg-white shadow-sm shadow-[#8F1830]/5">
-                <div className="border-b border-[#F5E4E7] bg-[#FFF8F7]/70 p-6 sm:p-8">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="relative flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-center gap-4">
-                      <span className="inline-flex h-16 min-w-16 items-center justify-center rounded-2xl bg-[#B91C35] px-4 text-2xl font-bold text-white shadow-sm shadow-[#B91C35]/20">
+                      <span className="font-display inline-flex h-16 min-w-16 items-center justify-center rounded-2xl bg-crimson px-4 text-2xl font-semibold text-white shadow-[0_20px_40px_-20px_rgba(185,28,53,0.75)]">
                         {request.bloodGroup}
                       </span>
 
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#B91C35]">
-                          Blood Donation Request
-                        </p>
-
-                        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#242124] sm:text-3xl">
+                        <p className="eyebrow">Blood Donation Request</p>
+                        <h1 className="display-heading mt-1.5 text-2xl sm:text-3xl">
                           {request.recipientName}
                         </h1>
-
-                        <p className="mt-1 text-xs text-[#77717A]">
+                        <p className="mt-1.5 text-xs text-muted">
                           {request.requesterName
                             ? `Requested by ${request.requesterName}`
-                            : "Blood donation request"}{" "}
+                            : "Blood donation request"}
                           {request.createdAt &&
-                            `• Posted ${formatDate(request.createdAt)}`}
+                            ` • Posted ${formatDate(request.createdAt)}`}
                         </p>
                       </div>
                     </div>
@@ -301,72 +305,60 @@ function DonationRequestDetailContent({
 
                 <div className="p-6 sm:p-8">
                   <dl className="grid gap-4 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-[#F5E4E7] bg-[#FFF8F7]/45 p-4">
-                      <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#77717A]">
-                        <BuildingIcon className="h-4 w-4 text-[#B91C35]" />
-                        <span>Hospital Name</span>
-                      </dt>
-                      <dd className="mt-1.5 text-sm font-semibold text-[#242124]">
-                        {request.hospitalName}
-                      </dd>
-                    </div>
+                    <DetailTile
+                      icon={<BuildingIcon className="h-4 w-4" />}
+                      label="Hospital Name"
+                    >
+                      {request.hospitalName}
+                    </DetailTile>
 
-                    <div className="rounded-2xl border border-[#F5E4E7] bg-[#FFF8F7]/45 p-4">
-                      <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#77717A]">
-                        <MapPinIcon className="h-4 w-4 text-[#B91C35]" />
-                        <span>District &amp; Upazila</span>
-                      </dt>
-                      <dd className="mt-1.5 text-sm font-semibold text-[#242124]">
-                        {request.upazila}, {request.district}
-                      </dd>
-                    </div>
+                    <DetailTile
+                      icon={<MapPinIcon className="h-4 w-4" />}
+                      label="District & Upazila"
+                    >
+                      {request.upazila}, {request.district}
+                    </DetailTile>
 
-                    <div className="rounded-2xl border border-[#F5E4E7] bg-[#FFF8F7]/45 p-4">
-                      <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#77717A]">
-                        <CalendarIcon className="h-4 w-4 text-[#B91C35]" />
-                        <span>Donation Date</span>
-                      </dt>
-                      <dd className="mt-1.5 text-sm font-semibold text-[#242124]">
-                        {formatDate(request.donationDate)}
-                      </dd>
-                    </div>
+                    <DetailTile
+                      icon={<CalendarIcon className="h-4 w-4" />}
+                      label="Donation Date"
+                    >
+                      {formatDate(request.donationDate)}
+                    </DetailTile>
 
-                    <div className="rounded-2xl border border-[#F5E4E7] bg-[#FFF8F7]/45 p-4">
-                      <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#77717A]">
-                        <ClockIcon className="h-4 w-4 text-[#B91C35]" />
-                        <span>Donation Time</span>
-                      </dt>
-                      <dd className="mt-1.5 text-sm font-semibold text-[#242124]">
-                        {request.donationTime}
-                      </dd>
-                    </div>
+                    <DetailTile
+                      icon={<ClockIcon className="h-4 w-4" />}
+                      label="Donation Time"
+                    >
+                      {request.donationTime}
+                    </DetailTile>
                   </dl>
 
-                  <div className="mt-4 rounded-2xl border border-[#F5E4E7] p-4">
-                    <h2 className="text-xs font-semibold uppercase tracking-wide text-[#77717A]">
+                  <div className="mt-4 rounded-2xl border border-mist-soft p-4">
+                    <h2 className="font-mono text-[0.625rem] font-semibold tracking-[0.14em] text-muted uppercase">
                       Full Hospital Address
                     </h2>
-                    <p className="mt-1.5 text-sm text-[#242124]">
+                    <p className="mt-2 text-sm text-ink">
                       {request.fullAddress}
                     </p>
                   </div>
 
-                  <div className="mt-4 rounded-2xl border border-[#F5E4E7] p-4">
-                    <h2 className="text-xs font-semibold uppercase tracking-wide text-[#77717A]">
+                  <div className="mt-4 rounded-2xl border border-mist-soft p-4">
+                    <h2 className="font-mono text-[0.625rem] font-semibold tracking-[0.14em] text-muted uppercase">
                       Request Message
                     </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#242124]">
+                    <p className="mt-2 text-sm leading-relaxed text-ink">
                       {request.requestMessage}
                     </p>
                   </div>
 
-                  <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[#F5E4E7] bg-[#FFF8F7] p-4">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FCEAEC] text-[#B91C35]">
+                  <div className="mt-4 flex items-center gap-3 rounded-2xl border border-mist bg-ivory p-4">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blush text-crimson">
                       <UserIcon className="h-4.5 w-4.5" />
                     </span>
 
-                    <div className="text-xs text-[#77717A]">
-                      <p className="font-semibold text-[#242124]">
+                    <div className="text-xs text-muted">
+                      <p className="font-semibold text-ink">
                         Requester:{" "}
                         {request.requesterName || "REDORA Member"}
                       </p>
@@ -376,17 +368,8 @@ function DonationRequestDetailContent({
                     </div>
                   </div>
 
-                  {actionError && (
-                    <div
-                      role="alert"
-                      className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                    >
-                      {actionError}
-                    </div>
-                  )}
-
-                  <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[#F5E4E7] pt-6 sm:flex-row sm:items-center">
-                    <p className="text-xs leading-relaxed text-[#77717A]">
+                  <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-mist pt-6 sm:flex-row sm:items-center">
+                    <p className="max-w-md text-xs leading-relaxed text-muted">
                       {request.status === "pending"
                         ? isOwnRequest
                           ? "You cannot donate to your own request."
@@ -401,13 +384,10 @@ function DonationRequestDetailContent({
                         isOwnRequest ||
                         sessionLoading
                       }
-                      onClick={() => {
-                        setActionError("");
-                        setModalOpen(true);
-                      }}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#B91C35] px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-[#B91C35]/20 transition-colors hover:bg-[#8F1830] disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-600 sm:w-auto"
+                      onClick={() => setModalOpen(true)}
+                      className="btn btn-primary btn-lg w-full group disabled:border disabled:border-mist disabled:bg-white disabled:text-muted disabled:shadow-none sm:w-auto"
                     >
-                      <HeartHandshakeIcon className="h-4.5 w-4.5" />
+                      <HeartHandshakeIcon className="h-4.5 w-4.5 transition-transform duration-300 group-hover:-rotate-6" />
                       <span>
                         {request.status !== "pending"
                           ? "Already In Progress / Closed"
@@ -431,13 +411,13 @@ function DonationRequestDetailContent({
         description="Review your authenticated donor details before confirming."
       >
         {sessionLoading ? (
-          <p className="text-sm text-[#77717A]">
+          <p className="text-sm text-muted">
             Checking your Better Auth session...
           </p>
         ) : sessionUser ? (
           <div className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#F1D8DC] bg-[#FFF8F7] p-3.5 text-xs text-[#77717A]">
-              <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-mist bg-ivory p-3.5 text-xs text-muted">
+              <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
               <p>
                 By confirming, you agree to help with this blood donation
                 request. Only one donor can accept a request.
@@ -458,12 +438,12 @@ function DonationRequestDetailContent({
               readOnly
             />
 
-            <div className="flex flex-col-reverse gap-2.5 border-t border-[#F5E4E7] pt-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2.5 border-t border-mist-soft pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setModalOpen(false)}
-                className="rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-sm font-semibold text-[#242124] hover:bg-[#FFF8F7] disabled:opacity-50"
+                className="btn btn-secondary disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -472,31 +452,35 @@ function DonationRequestDetailContent({
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleConfirmDonation}
-                className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830] disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn btn-primary disabled:opacity-60"
               >
-                {isSubmitting ? "Confirming..." : "Confirm Donation"}
+                {isSubmitting ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/40 border-t-white"
+                    />
+                    Confirming…
+                  </>
+                ) : (
+                  "Confirm Donation"
+                )}
               </button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-sm leading-relaxed text-[#77717A]">
+            <p className="text-sm leading-relaxed text-muted">
               Please sign in with your REDORA donor account so your verified
               donor identity can be attached to this donation commitment.
             </p>
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-end">
-              <Link
-                href="/register"
-                className="inline-flex items-center justify-center rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-sm font-semibold text-[#242124] hover:bg-[#FFF8F7]"
-              >
+              <Link href="/register" className="btn btn-secondary">
                 Join as a Donor
               </Link>
 
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
-              >
+              <Link href="/login" className="btn btn-primary">
                 Sign In to Donate
               </Link>
             </div>
@@ -513,7 +497,7 @@ export default function DonationRequestDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFF8F7] text-[#242124]">
+    <div className="flex min-h-screen flex-col text-ink">
       <Navbar />
 
       <Suspense

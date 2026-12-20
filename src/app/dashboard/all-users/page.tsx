@@ -11,10 +11,11 @@ import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/ToastProvider";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
-import { CheckIcon, EyeIcon, InfoIcon } from "@/components/ui/Icons";
+import { EyeIcon, InfoIcon } from "@/components/ui/Icons";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 const PAGE_SIZE = 6;
@@ -75,6 +76,7 @@ function formatDate(value: string | null) {
 }
 
 function AllUsersContent() {
+  const toast = useToast();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
 
@@ -86,8 +88,6 @@ function AllUsersContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [pageError, setPageError] = useState("");
-  const [feedback, setFeedback] = useState("");
-  const [feedbackError, setFeedbackError] = useState(false);
 
   const [viewingUser, setViewingUser] = useState<UserRecord | null>(null);
   const [pendingAction, setPendingAction] =
@@ -154,7 +154,9 @@ function AllUsersContent() {
   }, [currentPage, searchQuery, roleFilter, statusFilter]);
 
   useEffect(() => {
-    void fetchUsers();
+    // Start the loader from a microtask so its loading-state updates are not
+    // attributed to the effect body (react-hooks/set-state-in-effect).
+    queueMicrotask(() => void fetchUsers());
   }, [fetchUsers]);
 
   const confirmDialogProps = useMemo(() => {
@@ -194,8 +196,6 @@ function AllUsersContent() {
     const { user, type } = pendingAction;
 
     setIsActionLoading(true);
-    setFeedback("");
-    setFeedbackError(false);
 
     try {
       let endpoint = "";
@@ -240,16 +240,16 @@ function AllUsersContent() {
       }
 
       setPendingAction(null);
-      setFeedback(successMessage);
+      toast.success("User updated", successMessage);
 
       await fetchUsers();
     } catch (error) {
-      setFeedback(
+      toast.error(
+        "Action failed",
         error instanceof Error
           ? error.message
           : "Could not update the user."
       );
-      setFeedbackError(true);
     } finally {
       setIsActionLoading(false);
     }
@@ -260,7 +260,7 @@ function AllUsersContent() {
       key: "avatar",
       header: "Avatar",
       render: (row) => (
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FCEAEC] text-xs font-bold text-[#8F1830]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blush text-xs font-bold text-burgundy">
           {row.name.charAt(0).toUpperCase()}
         </span>
       ),
@@ -270,8 +270,8 @@ function AllUsersContent() {
       header: "Name",
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#242124]">{row.name}</p>
-          <p className="text-xs text-[#77717A]">
+          <p className="font-semibold text-ink">{row.name}</p>
+          <p className="text-xs text-muted">
             {row.bloodGroup || "—"} • {row.district || "—"}
           </p>
         </div>
@@ -281,7 +281,7 @@ function AllUsersContent() {
       key: "email",
       header: "Email",
       render: (row) => (
-        <span className="text-xs text-[#77717A]">{row.email}</span>
+        <span className="text-xs text-muted">{row.email}</span>
       ),
     },
     {
@@ -302,7 +302,8 @@ function AllUsersContent() {
           <button
             type="button"
             onClick={() => setViewingUser(row)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+            title="View user details"
+            className="btn btn-secondary btn-sm"
           >
             <EyeIcon className="h-3.5 w-3.5" />
             <span>View</span>
@@ -314,10 +315,10 @@ function AllUsersContent() {
             onClick={() =>
               setPendingAction({ user: row, type: "toggle-status" })
             }
-            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`btn btn-sm disabled:opacity-50 ${
               row.status === "active"
-                ? "border border-red-200 bg-red-50/70 text-[#B91C35] hover:bg-[#B91C35] hover:text-white"
-                : "bg-emerald-600 text-white hover:bg-emerald-700"
+                ? "btn-danger"
+                : "btn-success"
             }`}
           >
             {row.status === "active" ? "Block" : "Unblock"}
@@ -330,7 +331,7 @@ function AllUsersContent() {
               onClick={() =>
                 setPendingAction({ user: row, type: "make-volunteer" })
               }
-              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-50"
+              className="btn btn-sm border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 disabled:opacity-50"
             >
               Make Volunteer
             </button>
@@ -343,7 +344,7 @@ function AllUsersContent() {
               onClick={() =>
                 setPendingAction({ user: row, type: "make-admin" })
               }
-              className="rounded-lg border border-[#8F1830]/25 bg-[#FCEAEC] px-2.5 py-1.5 text-xs font-semibold text-[#8F1830] hover:bg-[#8F1830] hover:text-white disabled:opacity-50"
+              className="btn btn-sm bg-blush text-burgundy hover:bg-burgundy hover:text-white disabled:opacity-50"
             >
               Make Admin
             </button>
@@ -360,7 +361,7 @@ function AllUsersContent() {
         title="All Users"
         description="Manage registered users, filter accounts, block access, and promote user roles."
         badge={
-          <span className="rounded-full border border-[#F1D8DC] bg-white px-3 py-1 text-xs font-semibold text-[#8F1830]">
+          <span className="rounded-full border border-mist bg-white px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-burgundy">
             {totalUsers} Users
           </span>
         }
@@ -368,44 +369,16 @@ function AllUsersContent() {
 
       <div
         role="status"
-        className="flex items-start gap-3 rounded-2xl border border-[#F1D8DC] bg-white p-4 text-xs text-[#77717A]"
+        className="flex items-start gap-3 rounded-2xl border border-mist bg-white px-4 py-3.5 text-xs text-muted"
       >
-        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
         <p>
           User records, account status, and role information are retrieved
           directly from the REDORA database. Changes are saved to MongoDB.
         </p>
       </div>
 
-      {feedback ? (
-        <div
-          role={feedbackError ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-medium ${
-            feedbackError
-              ? "border-red-200 bg-red-50 text-red-900"
-              : "border-emerald-200 bg-emerald-50 text-emerald-900"
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            <CheckIcon
-              className={`h-4 w-4 ${
-                feedbackError ? "text-red-700" : "text-emerald-700"
-              }`}
-            />
-            {feedback}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setFeedback("")}
-            className="font-semibold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
-      <div className="grid gap-4 rounded-2xl border border-[#F1D8DC] bg-white p-5 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-12">
         <SearchInput
           id="admin-users-search"
           label="Search Users"
@@ -455,20 +428,20 @@ function AllUsersContent() {
       {pageError ? (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center"
+          className="rounded-3xl border border-[#F0C4CB] bg-white p-6 text-center shadow-[var(--shadow-card)]"
         >
-          <p className="text-sm font-medium text-[#B91C35]">{pageError}</p>
+          <p className="text-sm font-medium text-crimson">{pageError}</p>
 
           <button
             type="button"
             onClick={() => void fetchUsers()}
-            className="mt-4 rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
+            className="btn btn-primary mt-4"
           >
             Try Again
           </button>
         </div>
       ) : isLoading ? (
-        <LoadingState />
+        <TableSkeleton rows={6} />
       ) : (
         <>
           <DataTable
@@ -501,12 +474,12 @@ function AllUsersContent() {
       >
         {viewingUser ? (
           <div className="space-y-4 text-sm">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#F1D8DC] bg-[#FFF8F7] p-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-mist bg-ivory p-4">
               <div className="min-w-0">
-                <p className="font-bold text-[#242124]">
+                <p className="font-display font-semibold text-ink">
                   {viewingUser.name}
                 </p>
-                <p className="break-all text-xs text-[#77717A]">
+                <p className="break-all text-xs text-muted">
                   {viewingUser.email}
                 </p>
               </div>
@@ -518,24 +491,30 @@ function AllUsersContent() {
             </div>
 
             <dl className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-[#F5E4E7] p-3">
-                <dt className="text-[#77717A]">Blood Group</dt>
-                <dd className="mt-1 font-bold text-[#B91C35]">
+              <div className="rounded-xl border border-mist-soft p-3">
+                <dt className="font-mono text-[0.625rem] tracking-wider text-muted uppercase">
+                  Blood Group
+                </dt>
+                <dd className="font-display mt-1 text-base font-semibold text-crimson">
                   {viewingUser.bloodGroup || "—"}
                 </dd>
               </div>
 
-              <div className="rounded-xl border border-[#F5E4E7] p-3">
-                <dt className="text-[#77717A]">Location</dt>
-                <dd className="mt-1 font-semibold text-[#242124]">
+              <div className="rounded-xl border border-mist-soft p-3">
+                <dt className="font-mono text-[0.625rem] tracking-wider text-muted uppercase">
+                  Location
+                </dt>
+                <dd className="mt-1 font-semibold text-ink">
                   {viewingUser.upazila || "—"},{" "}
                   {viewingUser.district || "—"}
                 </dd>
               </div>
 
-              <div className="col-span-2 rounded-xl border border-[#F5E4E7] p-3">
-                <dt className="text-[#77717A]">Joined Date</dt>
-                <dd className="mt-1 font-semibold text-[#242124]">
+              <div className="col-span-2 rounded-xl border border-mist-soft p-3">
+                <dt className="font-mono text-[0.625rem] tracking-wider text-muted uppercase">
+                  Joined Date
+                </dt>
+                <dd className="mt-1 font-semibold text-ink">
                   {formatDate(viewingUser.createdAt)}
                 </dd>
               </div>

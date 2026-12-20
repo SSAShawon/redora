@@ -19,8 +19,8 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { Pagination } from "@/components/ui/Pagination";
 import { FormInput } from "@/components/ui/FormInput";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useToast } from "@/components/ui/ToastProvider";
 import {
-  CheckIcon,
   DropletIcon,
   HeartHandshakeIcon,
   InfoIcon,
@@ -43,6 +43,7 @@ function formatBdt(amount: number): string {
 
 export default function FundingPage() {
   const { fundingRecords, addFundingRecord } = useRedoraDemo();
+  const toast = useToast();
   const { data: session } = authClient.useSession();
   const sessionUser = extractSessionUserProfile(
     session?.user as Record<string, unknown> | undefined
@@ -55,8 +56,6 @@ export default function FundingPage() {
   const [paymentMethod, setPaymentMethod] =
     useState<FundingPaymentMethod>("Card");
   const [note, setNote] = useState("");
-  const [formError, setFormError] = useState("");
-  const [demoSuccessMessage, setDemoSuccessMessage] = useState("");
 
   const [historySearch, setHistorySearch] = useState("");
   const [historyPage, setHistoryPage] = useState(1);
@@ -98,27 +97,30 @@ export default function FundingPage() {
   const handleSelectPreset = (amount: number) => {
     setSelectedPreset(amount);
     setCustomAmount(String(amount));
-    setFormError("");
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    setFormError("");
-    setDemoSuccessMessage("");
 
     const numericAmount = Number(customAmount);
     if (!Number.isFinite(numericAmount) || numericAmount < 50) {
-      setFormError("Please enter a contribution amount of at least ৳50.");
+      toast.warning(
+        "Invalid amount",
+        "Please enter a contribution amount of at least ৳50."
+      );
       return;
     }
 
     if (!activeName.trim()) {
-      setFormError("Please enter a supporter name.");
+      toast.warning("Supporter name required", "Please enter a supporter name.");
       return;
     }
 
     if (!activeEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(activeEmail)) {
-      setFormError("Please enter a valid email address.");
+      toast.warning(
+        "Invalid email",
+        "Please enter a valid email address."
+      );
       return;
     }
 
@@ -129,10 +131,10 @@ export default function FundingPage() {
       note: note.trim() || "Community blood donation platform support",
     });
 
-    setDemoSuccessMessage(
-      `Demonstration contribution of ${formatBdt(
-        Math.round(numericAmount)
-      )} via ${paymentMethod} added to the demo history table. No real payment was processed.`
+    toast.success(
+      "Demo contribution recorded",
+      `${formatBdt(Math.round(numericAmount))} via ${paymentMethod} added to the demo history. No real payment was processed.`,
+      { duration: 7000 }
     );
     setNote("");
     if (!sessionUser) {
@@ -148,8 +150,8 @@ export default function FundingPage() {
       header: "Supporter",
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#242124]">{row.supporterName}</p>
-          <p className="text-xs text-[#77717A]">{row.note}</p>
+          <p className="font-semibold text-ink">{row.supporterName}</p>
+          <p className="text-xs text-muted">{row.note}</p>
         </div>
       ),
     },
@@ -157,7 +159,7 @@ export default function FundingPage() {
       key: "amount",
       header: "Amount",
       render: (row) => (
-        <span className="font-bold text-[#8F1830]">
+        <span className="font-display font-semibold text-burgundy">
           {formatBdt(row.amountBdt)}
         </span>
       ),
@@ -166,7 +168,7 @@ export default function FundingPage() {
       key: "method",
       header: "Method (Demo)",
       render: (row) => (
-        <span className="text-xs font-medium text-[#242124]">{row.method}</span>
+        <span className="text-xs font-medium text-ink">{row.method}</span>
       ),
     },
     {
@@ -178,7 +180,7 @@ export default function FundingPage() {
       key: "date",
       header: "Date",
       render: (row) => (
-        <span className="text-xs text-[#77717A] whitespace-nowrap">
+        <span className="text-xs whitespace-nowrap text-muted">
           {row.date}
         </span>
       ),
@@ -186,23 +188,23 @@ export default function FundingPage() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFF8F7] text-[#242124]">
+    <div className="flex min-h-screen flex-col text-ink">
       <Navbar />
 
       <main className="flex-1 py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PageHeader
             eyebrow="Community Funding"
-            title="Support REDORA's Life-Saving Operations"
+            title="Support REDORA's life-saving operations"
             description="Voluntary contributions help fund community blood drives, donor outreach, and rapid emergency coordination. All figures below are demonstration data while payment gateway integration is pending."
             badge={
-              <span className="rounded-full border border-[#F1D8DC] bg-white px-3 py-1 text-xs font-semibold text-[#8F1830]">
+              <span className="rounded-full border border-mist bg-white px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-burgundy">
                 Demonstration Mode Only
               </span>
             }
           />
 
-          {/* Why Funding Matters + Demo Stats */}
+          {/* Demo stats */}
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Total Funding (Demo)"
@@ -232,11 +234,12 @@ export default function FundingPage() {
               badgeText="Platform Goal"
               helperText="Screening awareness, donor matching & hospital coordination"
               icon={<DropletIcon className="h-5 w-5" />}
+              accent="neutral"
             />
           </div>
 
           <div className="mt-8 grid gap-8 lg:grid-cols-12">
-            {/* Contribution Form */}
+            {/* Contribution form */}
             <section
               aria-labelledby="funding-form-heading"
               className="min-w-0 lg:col-span-5"
@@ -244,28 +247,24 @@ export default function FundingPage() {
               <form
                 onSubmit={handleSubmit}
                 noValidate
-                className="rounded-3xl border border-[#F1D8DC] bg-white p-6 shadow-sm shadow-[#8F1830]/5 sm:p-7"
+                className="card rounded-3xl p-6 sm:p-7"
               >
-                <div className="flex items-start justify-between gap-3 border-b border-[#F5E4E7] pb-4">
-                  <div>
-                    <h2
-                      id="funding-form-heading"
-                      className="text-xl font-bold text-[#242124]"
-                    >
-                      Make a Demo Contribution
-                    </h2>
-                    <p className="mt-1 text-xs text-[#77717A]">
-                      Simulates a contribution locally without real payment
-                      processing.
-                    </p>
-                  </div>
+                <div className="border-b border-mist-soft pb-4">
+                  <h2
+                    id="funding-form-heading"
+                    className="display-heading text-xl"
+                  >
+                    Make a demo contribution
+                  </h2>
+                  <p className="mt-1.5 text-xs text-muted">
+                    Simulates a contribution locally without real payment
+                    processing.
+                  </p>
                 </div>
 
-                {/* Preset Amounts */}
+                {/* Preset amounts */}
                 <div className="mt-5">
-                  <span className="mb-2 block text-sm font-medium text-[#242124]">
-                    Select Amount (BDT)
-                  </span>
+                  <span className="field-label">Select Amount (BDT)</span>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     {PRESET_AMOUNTS.map((amt) => {
                       const active = selectedPreset === amt;
@@ -274,10 +273,11 @@ export default function FundingPage() {
                           key={amt}
                           type="button"
                           onClick={() => handleSelectPreset(amt)}
-                          className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                          aria-pressed={active}
+                          className={`rounded-xl border px-3 py-2.5 font-mono text-sm font-semibold transition-all duration-200 ${
                             active
-                              ? "border-[#B91C35] bg-[#B91C35] text-white"
-                              : "border-[#E8D5D8] bg-[#FFF8F7] text-[#242124] hover:border-[#B91C35] hover:bg-[#FCEAEC]"
+                              ? "-translate-y-0.5 border-crimson bg-crimson text-white shadow-[0_12px_24px_-14px_rgba(185,28,53,0.7)]"
+                              : "border-[#E8D5D8] bg-ivory text-ink hover:-translate-y-px hover:border-crimson hover:bg-blush-soft"
                           }`}
                         >
                           {formatBdt(amt)}
@@ -327,9 +327,9 @@ export default function FundingPage() {
                     onChange={(e) => setGuestEmail(e.target.value)}
                   />
 
-                  {/* Payment Method Selection UI */}
+                  {/* Payment method */}
                   <div>
-                    <span className="mb-2 block text-sm font-medium text-[#242124]">
+                    <span className="field-label">
                       Payment Method (Demonstration Only)
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -340,10 +340,11 @@ export default function FundingPage() {
                             key={method}
                             type="button"
                             onClick={() => setPaymentMethod(method)}
-                            className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                            aria-pressed={selected}
+                            className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all duration-200 ${
                               selected
-                                ? "border-[#8F1830] bg-[#FCEAEC] text-[#8F1830]"
-                                : "border-[#E8D5D8] bg-white text-[#242124] hover:bg-[#FFF8F7]"
+                                ? "-translate-y-0.5 border-burgundy bg-blush text-burgundy shadow-[0_10px_22px_-14px_rgba(143,24,48,0.55)]"
+                                : "border-[#E8D5D8] bg-white text-ink hover:-translate-y-px hover:border-mist hover:bg-ivory"
                             }`}
                           >
                             {method}
@@ -362,27 +363,8 @@ export default function FundingPage() {
                   />
                 </div>
 
-                {formError ? (
-                  <p
-                    role="alert"
-                    className="mt-4 rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-[#B91C35]"
-                  >
-                    {formError}
-                  </p>
-                ) : null}
-
-                {demoSuccessMessage ? (
-                  <div
-                    role="status"
-                    className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900"
-                  >
-                    <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                    <span>{demoSuccessMessage}</span>
-                  </div>
-                ) : null}
-
-                <div className="mt-5 flex items-start gap-2 rounded-xl border border-[#F1D8DC] bg-[#FFF8F7] p-3 text-[11px] text-[#77717A]">
-                  <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B91C35]" />
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-mist bg-ivory p-3 text-[11px] leading-relaxed text-muted">
+                  <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-crimson" />
                   <span>
                     Demonstration Only: Payment processing is not active. No
                     charges or financial transactions occur.
@@ -391,27 +373,27 @@ export default function FundingPage() {
 
                 <button
                   type="submit"
-                  className="mt-5 w-full rounded-xl bg-[#B91C35] py-3 text-sm font-semibold text-white shadow-sm shadow-[#B91C35]/20 transition-colors hover:bg-[#8F1830]"
+                  className="btn btn-primary btn-block mt-5"
                 >
                   Simulate Demo Contribution
                 </button>
               </form>
             </section>
 
-            {/* Funding History Table */}
+            {/* Funding history */}
             <section
               aria-labelledby="funding-history-heading"
-              className="min-w-0 lg:col-span-7 space-y-5"
+              className="min-w-0 space-y-5 lg:col-span-7"
             >
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <h2
                     id="funding-history-heading"
-                    className="text-xl font-bold text-[#242124]"
+                    className="display-heading text-xl"
                   >
-                    Funding History (Demo)
+                    Funding history (Demo)
                   </h2>
-                  <p className="mt-1 text-xs text-[#77717A]">
+                  <p className="mt-1.5 text-xs text-muted">
                     Illustrative contribution log showing payment methods and
                     status indicators.
                   </p>

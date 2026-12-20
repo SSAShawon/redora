@@ -18,21 +18,35 @@ type BadgeVariant =
   | "Draft";
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  pending: "border-amber-200 bg-amber-50 text-amber-800",
-  inprogress: "border-sky-200 bg-sky-50 text-sky-800",
-  done: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  canceled: "border-zinc-200 bg-zinc-100 text-zinc-700",
-  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  blocked: "border-red-200 bg-red-50 text-[#B91C35]",
-  donor: "border-[#F1D8DC] bg-[#FCEAEC] text-[#8F1830]",
+  pending: "border-[#F2DDB4] bg-[#FDF4E3] text-[#A45C07]",
+  inprogress: "border-[#C6E1F3] bg-[#EAF4FB] text-[#1D6FA5]",
+  done: "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
+  canceled: "border-[#E5E1E3] bg-[#F4F2F3] text-[#6B6569]",
+  active: "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
+  blocked: "border-[#F0C4CB] bg-[#FDECEE] text-crimson",
+  donor: "border-mist bg-blush text-burgundy",
   volunteer: "border-indigo-200 bg-indigo-50 text-indigo-800",
-  admin: "border-[#8F1830]/25 bg-[#8F1830] text-white",
-  Available: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  "Recently Donated": "border-amber-200 bg-amber-50 text-amber-800",
-  "Demo Completed": "border-emerald-200 bg-emerald-50 text-emerald-800",
-  "Demo Pending": "border-amber-200 bg-amber-50 text-amber-800",
-  Published: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  Draft: "border-zinc-200 bg-zinc-100 text-zinc-700",
+  admin: "border-burgundy bg-burgundy text-white",
+  Available: "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
+  "Recently Donated": "border-[#F2DDB4] bg-[#FDF4E3] text-[#A45C07]",
+  "Demo Completed": "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
+  "Demo Pending": "border-[#F2DDB4] bg-[#FDF4E3] text-[#A45C07]",
+  Published: "border-[#C9E9DA] bg-[#E9F7F0] text-[#0F7B54]",
+  Draft: "border-[#E5E1E3] bg-[#F4F2F3] text-[#6B6569]",
+};
+
+/** Status dots give the badge system a quiet, readable rhythm. */
+const VARIANT_DOTS: Partial<Record<BadgeVariant, string>> = {
+  pending: "bg-[#D98A0B]",
+  inprogress: "bg-[#1D6FA5] animate-pulse",
+  done: "bg-[#0F7B54]",
+  canceled: "bg-[#99939B]",
+  active: "bg-[#0F7B54]",
+  blocked: "bg-crimson",
+  Available: "bg-[#0F7B54]",
+  "Recently Donated": "bg-[#D98A0B]",
+  Published: "bg-[#0F7B54]",
+  Draft: "bg-[#99939B]",
 };
 
 const LABELS: Partial<Record<BadgeVariant, string>> = {
@@ -59,13 +73,20 @@ export function StatusBadge({
   className = "",
 }: StatusBadgeProps) {
   const styles =
-    VARIANT_CLASSES[status] ?? "border-[#F1D8DC] bg-[#FFF8F7] text-[#242124]";
+    VARIANT_CLASSES[status] ?? "border-mist bg-ivory text-ink";
+  const dot = VARIANT_DOTS[status];
   const label = children ?? LABELS[status] ?? status;
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide whitespace-nowrap ${styles} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[0.6875rem] font-semibold tracking-wide whitespace-nowrap transition-colors duration-200 ${styles} ${className}`}
     >
+      {dot ? (
+        <span
+          aria-hidden="true"
+          className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`}
+        />
+      ) : null}
       {label}
     </span>
   );

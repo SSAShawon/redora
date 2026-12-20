@@ -32,35 +32,39 @@ export function DashboardHeader({
   signingOut,
 }: DashboardHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[#F1D8DC] bg-[#FFF8F7]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-mist/80 bg-ivory/90 backdrop-blur-md">
       <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open dashboard menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#F1D8DC] bg-white text-[#242124] transition-colors hover:bg-[#FCEAEC] hover:text-[#8F1830] lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-mist bg-white text-ink transition-all duration-200 hover:border-crimson hover:bg-blush hover:text-burgundy lg:hidden"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#B91C35]">
+            <p className="eyebrow flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-block h-px w-4 bg-crimson/60"
+              />
               {getRoleLabel(effectiveRole)} Workspace
             </p>
-            <p className="text-xs text-[#77717A] hidden sm:block">
+            <p className="mt-0.5 hidden text-xs text-muted sm:block">
               REDORA Blood Donation Platform
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          {/* Controlled Development-Only Role Preview Fixture */}
+          {/* Controlled development-only role preview fixture */}
           {canSwitchDevRole ? (
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#F1D8DC] bg-white px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 rounded-xl border border-mist bg-white px-2.5 py-1.5">
               <label
                 htmlFor="dev-role-preview"
-                className="text-[11px] font-semibold text-[#77717A] whitespace-nowrap"
+                className="font-mono text-[0.5625rem] font-semibold whitespace-nowrap text-muted"
               >
                 Dev Role View:
               </label>
@@ -75,7 +79,7 @@ export function DashboardHeader({
                       : null
                   );
                 }}
-                className="bg-transparent text-xs font-semibold text-[#8F1830] outline-none"
+                className="bg-transparent font-mono text-[0.6875rem] font-semibold text-burgundy outline-none"
               >
                 <option value="">Session ({getRoleLabel(sessionRole)})</option>
                 <option value="donor">Donor</option>
@@ -90,17 +94,17 @@ export function DashboardHeader({
           <Link
             href="/dashboard/profile"
             aria-label="Open profile settings"
-            className="flex items-center gap-2.5 rounded-xl border border-[#F1D8DC] bg-white px-3 py-1.5 transition-colors hover:border-[#B91C35] hover:bg-[#FCEAEC]/40"
+            className="group flex items-center gap-2.5 rounded-xl border border-mist bg-white px-3 py-1.5 transition-all duration-200 hover:-translate-y-px hover:border-crimson hover:shadow-[0_10px_24px_-16px_rgba(185,28,53,0.5)]"
           >
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={avatarUrl}
                 alt={displayName}
-                className="h-7 w-7 rounded-full object-cover ring-1 ring-[#F1D8DC]"
+                className="h-7 w-7 rounded-full object-cover ring-1 ring-mist transition-transform duration-300 group-hover:scale-105"
               />
             ) : (
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FCEAEC] text-xs font-bold text-[#8F1830]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blush text-xs font-bold text-burgundy transition-colors duration-300 group-hover:bg-crimson group-hover:text-white">
                 {displayName ? (
                   displayName.charAt(0).toUpperCase()
                 ) : (
@@ -109,11 +113,9 @@ export function DashboardHeader({
               </span>
             )}
 
-            <div className="hidden text-left sm:block">
-              <p className="max-w-[140px] truncate text-xs font-semibold text-[#242124]">
-                {displayName}
-              </p>
-            </div>
+            <span className="hidden max-w-[140px] truncate text-left text-xs font-semibold text-ink sm:block">
+              {displayName}
+            </span>
 
             <StatusBadge status={effectiveRole} />
           </Link>
@@ -122,9 +124,9 @@ export function DashboardHeader({
             type="button"
             onClick={onLogout}
             disabled={signingOut}
-            className="hidden rounded-xl border border-[#E8D5D8] bg-white px-3 py-2 text-xs font-semibold text-[#242124] transition-colors hover:border-[#B91C35] hover:bg-[#FCEAEC]/50 hover:text-[#8F1830] disabled:opacity-60 sm:inline-flex"
+            className="btn btn-secondary btn-sm hidden sm:inline-flex"
           >
-            {signingOut ? "Logging out..." : "Logout"}
+            {signingOut ? "Logging out…" : "Logout"}
           </button>
         </div>
       </div>

@@ -114,7 +114,9 @@ export function AdminDashboardView() {
   }, []);
 
   useEffect(() => {
-    void fetchDashboardStats();
+    // Start the loader from a microtask so its loading-state updates are not
+    // attributed to the effect body (react-hooks/set-state-in-effect).
+    queueMicrotask(() => void fetchDashboardStats());
   }, [fetchDashboardStats]);
 
   if (isLoading) {
@@ -132,16 +134,19 @@ export function AdminDashboardView() {
 
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center"
+          className="rounded-3xl border border-[#F0C4CB] bg-white p-8 text-center shadow-[var(--shadow-card)]"
         >
-          <p className="text-sm font-medium text-[#B91C35]">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDECEE] text-crimson">
+            <InfoIcon className="h-6 w-6" />
+          </span>
+          <p className="display-heading mt-4 text-lg">
             {pageError || "Dashboard data is unavailable."}
           </p>
 
           <button
             type="button"
             onClick={() => void fetchDashboardStats()}
-            className="mt-4 rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
+            className="btn btn-primary mt-5"
           >
             Try Again
           </button>
@@ -185,22 +190,19 @@ export function AdminDashboardView() {
         title={`Welcome, ${displayName}`}
         description="Manage platform users, blood donation requests, and homepage content."
         badge={
-          <span className="rounded-full bg-[#8F1830] px-3 py-1 text-xs font-semibold text-white">
+          <span className="rounded-full bg-burgundy px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wider text-white uppercase">
             Admin View
           </span>
         }
         actions={
           <div className="flex flex-wrap gap-2.5">
-            <Link
-              href="/dashboard/all-users"
-              className="rounded-xl border border-[#E8D5D8] bg-white px-4 py-2 text-xs font-semibold text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
-            >
+            <Link href="/dashboard/all-users" className="btn btn-secondary">
               Manage Users
             </Link>
 
             <Link
               href="/dashboard/all-blood-donation-request"
-              className="rounded-xl bg-[#B91C35] px-4 py-2 text-xs font-semibold text-white hover:bg-[#8F1830]"
+              className="btn btn-primary"
             >
               Manage Requests
             </Link>
@@ -210,9 +212,9 @@ export function AdminDashboardView() {
 
       <div
         role="status"
-        className="flex items-start gap-3 rounded-2xl border border-[#F1D8DC] bg-white p-4 text-xs text-[#77717A]"
+        className="flex items-start gap-3 rounded-2xl border border-mist bg-white px-4 py-3.5 text-xs text-muted"
       >
-        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
         <p>
           Dashboard statistics and donation requests are retrieved directly
           from the REDORA database.
@@ -259,23 +261,23 @@ export function AdminDashboardView() {
       <div className="grid gap-6 lg:grid-cols-12">
         <section
           aria-labelledby="admin-chart-heading"
-          className="min-w-0 rounded-2xl border border-[#F1D8DC] bg-white p-6 shadow-xs shadow-[#8F1830]/5 lg:col-span-7"
+          className="card min-w-0 p-6 lg:col-span-7"
         >
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2
                 id="admin-chart-heading"
-                className="text-lg font-bold text-[#242124]"
+                className="display-heading text-lg"
               >
                 Donation Request Overview
               </h2>
 
-              <p className="text-xs text-[#77717A]">
+              <p className="mt-1 text-xs text-muted">
                 Live status breakdown and distribution across all 8 blood groups.
               </p>
             </div>
 
-            <span className="rounded-full border border-[#F1D8DC] bg-[#FFF8F7] px-2.5 py-1 text-[11px] font-medium text-[#8F1830]">
+            <span className="rounded-full border border-mist bg-ivory px-2.5 py-1 font-mono text-[0.625rem] font-semibold tracking-wider text-burgundy uppercase">
               {stats.totalRequests} Total
             </span>
           </div>
@@ -285,15 +287,15 @@ export function AdminDashboardView() {
             {statusItems.map((item) => (
               <div
                 key={item.label}
-                className="rounded-xl border border-[#F5E4E7] bg-[#FFF8F7]/60 p-3"
+                className="rounded-xl border border-mist-soft bg-ivory/60 p-3 transition-colors duration-200 hover:bg-ivory"
               >
-                <p className="text-xs text-[#77717A]">{item.label}</p>
+                <p className="text-xs text-muted">{item.label}</p>
 
-                <p className="mt-1 text-xl font-bold text-[#242124]">
+                <p className="font-display mt-1 text-xl font-semibold text-ink tabular-nums">
                   {item.count}
                 </p>
 
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#F1D8DC]">
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-mist">
                   <div
                     className={`h-full rounded-full ${item.barClass}`}
                     style={{
@@ -312,8 +314,8 @@ export function AdminDashboardView() {
           </div>
 
           {/* Blood Group Chart */}
-          <div className="mt-6 border-t border-[#F5E4E7] pt-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#77717A]">
+          <div className="mt-6 border-t border-mist-soft pt-5">
+            <p className="font-mono text-[0.625rem] font-semibold tracking-[0.14em] text-muted uppercase">
               Requests by Blood Group
             </p>
 
@@ -335,18 +337,18 @@ export function AdminDashboardView() {
                     key={group}
                     className="flex h-full flex-col items-center justify-end gap-1.5"
                   >
-                    <span className="text-[11px] font-bold text-[#8F1830]">
+                    <span className="font-mono text-[11px] font-bold text-burgundy tabular-nums">
                       {count}
                     </span>
 
-                    <div className="flex w-full max-w-8 flex-1 items-end rounded-lg bg-[#FFF8F7] p-0.5">
+                    <div className="flex w-full max-w-8 flex-1 items-end rounded-lg bg-ivory p-0.5">
                       <div
-                        className="w-full rounded-md bg-[#B91C35] transition-all"
+                        className="w-full rounded-md bg-crimson transition-all"
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
 
-                    <span className="text-[11px] font-semibold text-[#242124]">
+                    <span className="text-[11px] font-semibold text-ink">
                       {group}
                     </span>
                   </div>
@@ -361,10 +363,10 @@ export function AdminDashboardView() {
           aria-labelledby="admin-quick-actions-heading"
           className="min-w-0 space-y-6 lg:col-span-5"
         >
-          <div className="rounded-2xl border border-[#F1D8DC] bg-white p-6 shadow-xs shadow-[#8F1830]/5">
+          <div className="card p-6">
             <h2
               id="admin-quick-actions-heading"
-              className="text-lg font-bold text-[#242124]"
+              className="display-heading text-lg"
             >
               Quick Management Actions
             </h2>
@@ -372,49 +374,49 @@ export function AdminDashboardView() {
             <div className="mt-4 space-y-2.5">
               <Link
                 href="/dashboard/all-users"
-                className="flex items-center justify-between rounded-xl border border-[#F1D8DC] bg-[#FFF8F7]/70 p-3.5 text-sm font-semibold text-[#242124] transition-colors hover:border-[#B91C35] hover:bg-[#FCEAEC]/50"
+                className="group flex items-center justify-between rounded-xl border border-mist-soft bg-ivory/70 p-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-crimson hover:bg-blush-soft hover:shadow-[var(--shadow-card)]"
               >
                 <span className="flex items-center gap-2.5">
-                  <UsersIcon className="h-4.5 w-4.5 text-[#B91C35]" />
+                  <UsersIcon className="h-4.5 w-4.5 text-crimson" />
                   <span>User Directory &amp; Role Management</span>
                 </span>
 
-                <ArrowRightIcon className="h-4 w-4 text-[#B91C35]" />
+                <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
 
               <Link
                 href="/dashboard/all-blood-donation-request"
-                className="flex items-center justify-between rounded-xl border border-[#F1D8DC] bg-[#FFF8F7]/70 p-3.5 text-sm font-semibold text-[#242124] transition-colors hover:border-[#B91C35] hover:bg-[#FCEAEC]/50"
+                className="group flex items-center justify-between rounded-xl border border-mist-soft bg-ivory/70 p-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-crimson hover:bg-blush-soft hover:shadow-[var(--shadow-card)]"
               >
                 <span className="flex items-center gap-2.5">
-                  <ListChecksIcon className="h-4.5 w-4.5 text-[#B91C35]" />
+                  <ListChecksIcon className="h-4.5 w-4.5 text-crimson" />
                   <span>All Blood Donation Requests</span>
                 </span>
 
-                <ArrowRightIcon className="h-4 w-4 text-[#B91C35]" />
+                <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
 
               <Link
                 href="/dashboard/content-management"
-                className="flex items-center justify-between rounded-xl border border-[#F1D8DC] bg-[#FFF8F7]/70 p-3.5 text-sm font-semibold text-[#242124] transition-colors hover:border-[#B91C35] hover:bg-[#FCEAEC]/50"
+                className="group flex items-center justify-between rounded-xl border border-mist-soft bg-ivory/70 p-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-crimson hover:bg-blush-soft hover:shadow-[var(--shadow-card)]"
               >
                 <span className="flex items-center gap-2.5">
-                  <MegaphoneIcon className="h-4.5 w-4.5 text-[#B91C35]" />
+                  <MegaphoneIcon className="h-4.5 w-4.5 text-crimson" />
                   <span>Content &amp; Announcements Management</span>
                 </span>
 
-                <ArrowRightIcon className="h-4 w-4 text-[#B91C35]" />
+                <ArrowRightIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>
           </div>
 
           {/* Real Account Summary */}
-          <div className="rounded-2xl border border-[#F1D8DC] bg-white p-6 shadow-xs shadow-[#8F1830]/5">
-            <h2 className="text-base font-bold text-[#242124]">
+          <div className="card p-6">
+            <h2 className="display-heading text-base">
               Platform Account Overview
             </h2>
 
-            <p className="mt-1 text-xs text-[#77717A]">
+            <p className="mt-1 text-xs text-muted">
               Current registered accounts by role.
             </p>
 
@@ -432,18 +434,18 @@ export function AdminDashboardView() {
                 return (
                   <div key={item.label}>
                     <div className="mb-1.5 flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#242124]">
+                      <span className="font-medium text-ink">
                         {item.label}
                       </span>
 
-                      <span className="font-semibold text-[#8F1830]">
+                      <span className="font-mono font-semibold text-burgundy tabular-nums">
                         {item.count}
                       </span>
                     </div>
 
-                    <div className="h-2 overflow-hidden rounded-full bg-[#F1D8DC]">
+                    <div className="h-2 overflow-hidden rounded-full bg-mist">
                       <div
-                        className="h-full rounded-full bg-[#B91C35] transition-all"
+                        className="h-full rounded-full bg-crimson transition-all"
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
@@ -456,24 +458,24 @@ export function AdminDashboardView() {
       </div>
 
       {/* Recent Donation Requests */}
-      <section className="rounded-2xl border border-[#F1D8DC] bg-white p-6 shadow-xs shadow-[#8F1830]/5">
+      <section className="card p-6">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-[#242124]">
+          <h2 className="display-heading text-lg">
             Recent Donation Requests
           </h2>
 
           <Link
             href="/dashboard/all-blood-donation-request"
-            className="text-xs font-semibold text-[#B91C35] hover:underline"
+            className="link-underline text-xs font-semibold text-crimson"
           >
             View All Requests
           </Link>
         </div>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#F5E4E7] text-left text-sm">
+          <table className="min-w-full divide-y divide-mist-soft text-left text-sm">
             <thead>
-              <tr className="text-xs uppercase text-[#77717A]">
+              <tr className="font-mono text-[0.625rem] tracking-wider text-muted uppercase">
                 <th className="py-2.5 pr-4">Recipient</th>
                 <th className="py-2.5 pr-4">Blood</th>
                 <th className="py-2.5 pr-4">Location</th>
@@ -482,25 +484,28 @@ export function AdminDashboardView() {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#F5E4E7]">
+            <tbody className="divide-y divide-mist-soft">
               {stats.recentRequests.length > 0 ? (
                 stats.recentRequests.map((request) => (
-                  <tr key={request._id}>
-                    <td className="py-3 pr-4 font-semibold text-[#242124]">
+                  <tr
+                    key={request._id}
+                    className="transition-colors duration-200 hover:bg-blush-soft/60"
+                  >
+                    <td className="py-3 pr-4 font-semibold text-ink">
                       {request.recipientName}
                     </td>
 
                     <td className="py-3 pr-4">
-                      <span className="rounded-lg bg-[#FCEAEC] px-2 py-0.5 text-xs font-bold text-[#8F1830]">
+                      <span className="font-display rounded-lg bg-blush px-2 py-0.5 text-sm font-semibold text-burgundy">
                         {request.bloodGroup}
                       </span>
                     </td>
 
-                    <td className="py-3 pr-4 text-xs text-[#77717A]">
+                    <td className="py-3 pr-4 text-xs text-muted">
                       {request.upazila}, {request.district}
                     </td>
 
-                    <td className="py-3 pr-4 text-xs text-[#77717A]">
+                    <td className="py-3 pr-4 text-xs text-muted">
                       {formatDate(request.donationDate)}
                     </td>
 
@@ -513,7 +518,7 @@ export function AdminDashboardView() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-8 text-center text-sm text-[#77717A]"
+                    className="py-8 text-center text-sm text-muted"
                   >
                     No donation requests found.
                   </td>

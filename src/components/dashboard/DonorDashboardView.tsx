@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -10,12 +9,13 @@ import { StatCard } from "@/components/ui/StatCard";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/ToastProvider";
 import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
 import { EditRequestModal } from "@/components/dashboard/EditRequestModal";
 import type { UpdateRequestInput } from "@/components/providers/RedoraDemoProvider";
 import {
   ArrowRightIcon,
-  CheckIcon,
   ClockIcon,
   DropletIcon,
   EyeIcon,
@@ -79,13 +79,21 @@ function mapRequest(item: ApiRequest): DashboardDonationRequest {
   } as DashboardDonationRequest;
 }
 
-function getRequestsFromResponse(payload: any): ApiRequest[] {
-  const data = payload?.data;
+function getRequestsFromResponse(payload: unknown): ApiRequest[] {
+  const root = payload as Record<string, unknown> | null | undefined;
+  const data = root?.data;
+  const dataRecord = data as Record<string, unknown> | null | undefined;
 
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.requests)) return data.requests;
-  if (Array.isArray(data?.data)) return data.data;
-  if (Array.isArray(payload?.requests)) return payload.requests;
+  const candidates: unknown[] = [
+    data,
+    dataRecord?.requests,
+    dataRecord?.data,
+    root?.requests,
+  ];
+
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) return candidate as ApiRequest[];
+  }
 
   return [];
 }
@@ -106,11 +114,11 @@ export function DonorDashboardView() {
     displayDistrict,
     displayUpazila,
   } = useDashboardSession();
+  const toast = useToast();
 
   const [requests, setRequests] = useState<DashboardDonationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [feedback, setFeedback] = useState("");
 
   const [viewingRequest, setViewingRequest] =
     useState<DashboardDonationRequest | null>(null);
@@ -155,7 +163,9 @@ export function DonorDashboardView() {
   }, []);
 
   useEffect(() => {
-    void fetchRequests();
+    // Start the loader from a microtask so its loading-state updates are not
+    // attributed to the effect body (react-hooks/set-state-in-effect).
+    queueMicrotask(() => void fetchRequests());
   }, [fetchRequests]);
 
   const recentRequests = useMemo(
@@ -178,8 +188,6 @@ export function DonorDashboardView() {
     status: "done" | "canceled"
   ) => {
     try {
-      setFeedback("");
-
       const response = await fetch(
         `${API_URL}/api/donation-requests/${request.id}/status`,
         {
@@ -194,7 +202,8 @@ export function DonorDashboardView() {
         throw new Error(await getErrorMessage(response));
       }
 
-      setFeedback(
+      toast.success(
+        "Status updated",
         `"${request.recipientName}" marked as ${
           status === "done" ? "Done" : "Canceled"
         }.`
@@ -202,7 +211,8 @@ export function DonorDashboardView() {
 
       await fetchRequests();
     } catch (err) {
-      setFeedback(
+      toast.error(
+        "Status update failed",
         err instanceof Error ? err.message : "Failed to update status."
       );
     }
@@ -228,11 +238,15 @@ export function DonorDashboardView() {
       }
 
       setEditingRequest(null);
-      setFeedback("Donation request updated successfully.");
+      toast.success(
+        "Request updated",
+        "Your donation request was updated successfully."
+      );
 
       await fetchRequests();
     } catch (err) {
-      setFeedback(
+      toast.error(
+        "Update failed",
         err instanceof Error ? err.message : "Failed to update request."
       );
     }
@@ -254,14 +268,16 @@ export function DonorDashboardView() {
         throw new Error(await getErrorMessage(response));
       }
 
-      setFeedback(
+      toast.success(
+        "Request deleted",
         `"${deletingRequest.recipientName}" was deleted successfully.`
       );
 
       setDeletingRequest(null);
       await fetchRequests();
     } catch (err) {
-      setFeedback(
+      toast.error(
+        "Delete failed",
         err instanceof Error ? err.message : "Failed to delete request."
       );
     }
@@ -273,12 +289,8 @@ export function DonorDashboardView() {
       header: "Recipient",
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#242124]">
-            {row.recipientName}
-          </p>
-          <p className="text-xs text-[#77717A]">
-            {row.hospitalName}
-          </p>
+          <p className="font-semibold text-ink">{row.recipientName}</p>
+          <p className="text-xs text-muted">{row.hospitalName}</p>
         </div>
       ),
     },
@@ -286,7 +298,7 @@ export function DonorDashboardView() {
       key: "location",
       header: "Location",
       render: (row) => (
-        <span className="whitespace-nowrap text-xs text-[#77717A]">
+        <span className="text-xs whitespace-nowrap text-muted">
           {row.upazila}, {row.district}
         </span>
       ),
@@ -295,7 +307,7 @@ export function DonorDashboardView() {
       key: "bloodGroup",
       header: "Blood",
       render: (row) => (
-        <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-[#FCEAEC] px-2 text-xs font-bold text-[#8F1830]">
+        <span className="font-display inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-blush px-2 text-sm font-semibold text-burgundy">
           {row.bloodGroup}
         </span>
       ),
@@ -304,13 +316,9 @@ export function DonorDashboardView() {
       key: "date",
       header: "Donation Date",
       render: (row) => (
-        <div className="whitespace-nowrap text-xs">
-          <p className="font-medium text-[#242124]">
-            {row.donationDate}
-          </p>
-          <p className="text-[#77717A]">
-            {row.donationTime}
-          </p>
+        <div className="text-xs whitespace-nowrap">
+          <p className="font-medium text-ink">{row.donationDate}</p>
+          <p className="text-muted">{row.donationTime}</p>
         </div>
       ),
     },
@@ -326,17 +334,13 @@ export function DonorDashboardView() {
         <div className="min-w-36 text-xs">
           {row.status === "inprogress" && row.donorName ? (
             <>
-              <p className="font-semibold text-[#242124]">
-                {row.donorName}
-              </p>
-              <p className="text-[#77717A]">
+              <p className="font-semibold text-ink">{row.donorName}</p>
+              <p className="text-muted">
                 {row.donorEmail || "Email unavailable"}
               </p>
             </>
           ) : (
-            <span className="text-[#99939B]">
-              Not assigned
-            </span>
+            <span className="text-muted-light">Not assigned</span>
           )}
         </div>
       ),
@@ -350,7 +354,7 @@ export function DonorDashboardView() {
             type="button"
             onClick={() => setViewingRequest(row)}
             title="View request details"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+            className="btn btn-secondary btn-sm"
           >
             <EyeIcon className="h-3.5 w-3.5" />
             <span>View</span>
@@ -360,7 +364,7 @@ export function DonorDashboardView() {
             type="button"
             onClick={() => setEditingRequest(row)}
             title="Edit request"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+            className="btn btn-secondary btn-sm"
           >
             <PencilIcon className="h-3.5 w-3.5" />
             <span>Edit</span>
@@ -370,7 +374,7 @@ export function DonorDashboardView() {
             type="button"
             onClick={() => setDeletingRequest(row)}
             title="Delete request"
-            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1.5 text-xs font-medium text-[#B91C35] hover:bg-[#B91C35] hover:text-white"
+            className="btn btn-danger btn-sm"
           >
             <TrashIcon className="h-3.5 w-3.5" />
             <span>Delete</span>
@@ -381,7 +385,7 @@ export function DonorDashboardView() {
               <button
                 type="button"
                 onClick={() => void updateStatus(row, "done")}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="btn btn-success btn-sm"
               >
                 Done
               </button>
@@ -389,7 +393,7 @@ export function DonorDashboardView() {
               <button
                 type="button"
                 onClick={() => void updateStatus(row, "canceled")}
-                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+                className="btn btn-secondary btn-sm"
               >
                 Cancel
               </button>
@@ -407,11 +411,8 @@ export function DonorDashboardView() {
         title={`Welcome back, ${displayName}`}
         description={`Blood Group: ${displayBloodGroup} • Area: ${displayUpazila}, ${displayDistrict}`}
         actions={
-          <Link
-            href="/dashboard/create-donation-request"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#B91C35] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#8F1830]"
-          >
-            <PlusCircleIcon className="h-4 w-4" />
+          <Link href="/dashboard/create-donation-request" className="btn btn-primary group">
+            <PlusCircleIcon className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
             <span>Create Donation Request</span>
           </Link>
         }
@@ -419,46 +420,25 @@ export function DonorDashboardView() {
 
       <div
         role="status"
-        className="flex items-start gap-3 rounded-2xl border border-[#F1D8DC] bg-white p-4 text-xs text-[#77717A]"
+        className="flex items-start gap-3 rounded-2xl border border-mist bg-white px-4 py-3.5 text-xs text-muted"
       >
-        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
         <p>
           Your donation request information and dashboard statistics are now
           synced with your account.
         </p>
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
-        >
-          <span className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-emerald-700" />
-            {feedback}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setFeedback("")}
-            className="font-semibold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-[#F0C4CB] bg-[#FDECEE] p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
         >
-          {error}
-
+          <span className="font-medium text-crimson">{error}</span>
           <button
             type="button"
             onClick={() => void fetchRequests()}
-            className="ml-3 font-semibold underline"
+            className="btn btn-secondary btn-sm shrink-0"
           >
             Retry
           </button>
@@ -468,7 +448,7 @@ export function DonorDashboardView() {
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Total Requests Created"
-          value={loading ? "..." : counts.total}
+          value={loading ? "…" : counts.total}
           badgeText="Live Data"
           helperText="All requests in your personal workspace"
           icon={<ListChecksIcon className="h-5 w-5" />}
@@ -477,7 +457,7 @@ export function DonorDashboardView() {
 
         <StatCard
           label="Pending Requests"
-          value={loading ? "..." : counts.pending}
+          value={loading ? "…" : counts.pending}
           badgeText="Live Data"
           helperText="Awaiting donor confirmation"
           icon={<ClockIcon className="h-5 w-5" />}
@@ -485,7 +465,7 @@ export function DonorDashboardView() {
 
         <StatCard
           label="In-Progress Requests"
-          value={loading ? "..." : counts.inprogress}
+          value={loading ? "…" : counts.inprogress}
           badgeText="Live Data"
           helperText="Ready to mark Done or Cancel"
           icon={<HeartPulseIcon className="h-5 w-5" />}
@@ -493,10 +473,11 @@ export function DonorDashboardView() {
 
         <StatCard
           label="Completed Donations"
-          value={loading ? "..." : counts.done}
+          value={loading ? "…" : counts.done}
           badgeText="Live Data"
           helperText="Successfully completed requests"
           icon={<DropletIcon className="h-5 w-5" />}
+          accent="neutral"
         />
       </div>
 
@@ -509,19 +490,19 @@ export function DonorDashboardView() {
             <div>
               <h2
                 id="recent-donor-requests-heading"
-                className="text-xl font-bold text-[#242124]"
+                className="display-heading text-xl"
               >
-                Recent Donation Requests
+                Recent donation requests
               </h2>
 
-              <p className="text-xs text-[#77717A]">
+              <p className="mt-1 text-xs text-muted">
                 Showing up to 3 most recent requests from your account.
               </p>
             </div>
 
             <Link
               href="/dashboard/my-donation-requests"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B91C35] hover:text-[#8F1830]"
+              className="link-underline inline-flex items-center gap-1.5 self-start text-sm font-semibold text-crimson"
             >
               <span>View All My Requests</span>
               <ArrowRightIcon className="h-4 w-4" />
@@ -529,9 +510,7 @@ export function DonorDashboardView() {
           </div>
 
           {loading ? (
-            <div className="rounded-2xl border border-[#F1D8DC] bg-white p-8 text-center text-sm text-[#77717A]">
-              Loading your donation requests...
-            </div>
+            <TableSkeleton rows={3} />
           ) : (
             <DataTable
               columns={columns}

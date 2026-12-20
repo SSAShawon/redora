@@ -67,7 +67,7 @@ export function DashboardLayout({
 
   if (isPending || !sessionUser) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FFF8F7] px-4">
+      <div className="flex min-h-screen items-center justify-center px-4">
         <div className="w-full max-w-md">
           <LoadingState
             label={
@@ -83,7 +83,7 @@ export function DashboardLayout({
 
   if (isBlocked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FFF8F7] px-4">
+      <div className="flex min-h-screen items-center justify-center px-4">
         <div className="w-full max-w-md">
           <ErrorState
             title="Account Restricted"
@@ -92,7 +92,7 @@ export function DashboardLayout({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-xl bg-[#B91C35] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8F1830]"
+                className="btn btn-primary"
               >
                 Sign Out
               </button>
@@ -107,7 +107,7 @@ export function DashboardLayout({
     !allowedRoles || allowedRoles.includes(effectiveRole);
 
   return (
-    <div className="flex min-h-screen bg-[#FFF8F7] text-[#242124]">
+    <div className="flex min-h-screen text-ink">
       <DashboardSidebar
         role={effectiveRole}
         mobileOpen={mobileSidebarOpen}

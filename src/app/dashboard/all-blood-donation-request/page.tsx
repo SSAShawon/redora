@@ -17,11 +17,12 @@ import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/ToastProvider";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { RequestDetailModal } from "@/components/dashboard/RequestDetailModal";
 import { EditRequestModal } from "@/components/dashboard/EditRequestModal";
 import {
-  CheckIcon,
   EyeIcon,
   InfoIcon,
   PencilIcon,
@@ -80,6 +81,7 @@ function mapApiRequest(item: ApiDonationRequest): DemoDonationRequest {
 
 function AllBloodDonationRequestsContent() {
   const { effectiveRole } = useDashboardSession();
+  const toast = useToast();
 
   const isAdmin = effectiveRole === "admin";
 
@@ -91,7 +93,6 @@ function AllBloodDonationRequestsContent() {
   const [statusFilter, setStatusFilter] = useState("");
   const [bloodGroupFilter, setBloodGroupFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [feedback, setFeedback] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   const [viewingRequest, setViewingRequest] =
@@ -204,7 +205,6 @@ function AllBloodDonationRequestsContent() {
 
     try {
       setIsSaving(true);
-      setFeedback("");
 
       const endpoint = isAdmin
         ? `/api/donation-requests/admin/${row.id}`
@@ -233,7 +233,8 @@ function AllBloodDonationRequestsContent() {
         )
       );
 
-      setFeedback(
+      toast.success(
+        "Status updated",
         `Status for "${row.recipientName}" updated to "${nextStatus}".`
       );
 
@@ -243,7 +244,8 @@ function AllBloodDonationRequestsContent() {
         );
       }
     } catch (error) {
-      setFeedback(
+      toast.error(
+        "Status update failed",
         error instanceof Error
           ? error.message
           : "Failed to update request status."
@@ -289,7 +291,10 @@ function AllBloodDonationRequestsContent() {
     );
 
     setEditingRequest(null);
-    setFeedback("Donation request updated successfully.");
+    toast.success(
+      "Request updated",
+      "Donation request updated successfully."
+    );
   };
 
   // Admin: delete request.
@@ -298,28 +303,38 @@ function AllBloodDonationRequestsContent() {
 
     const requestToDelete = deletingRequest;
 
-    const response = await fetch(
-      `${API_URL}/api/donation-requests/admin/${requestToDelete.id}`,
-      {
-        method: "DELETE",
-        credentials: "include",
+    try {
+      const response = await fetch(
+        `${API_URL}/api/donation-requests/admin/${requestToDelete.id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to delete request.");
       }
-    );
 
-    const result = await response.json();
+      setRequests((previous) =>
+        previous.filter((item) => item.id !== requestToDelete.id)
+      );
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Failed to delete request.");
+      setDeletingRequest(null);
+      toast.success(
+        "Request deleted",
+        `"${requestToDelete.recipientName}" deleted successfully.`
+      );
+    } catch (error) {
+      toast.error(
+        "Delete failed",
+        error instanceof Error
+          ? error.message
+          : "Failed to delete request."
+      );
     }
-
-    setRequests((previous) =>
-      previous.filter((item) => item.id !== requestToDelete.id)
-    );
-
-    setDeletingRequest(null);
-    setFeedback(
-      `"${requestToDelete.recipientName}" deleted successfully.`
-    );
   };
 
   const columns: DataTableColumn<DemoDonationRequest>[] = [
@@ -328,10 +343,10 @@ function AllBloodDonationRequestsContent() {
       header: "Recipient & Hospital",
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#242124]">
+          <p className="font-semibold text-ink">
             {row.recipientName}
           </p>
-          <p className="text-xs text-[#77717A]">
+          <p className="text-xs text-muted">
             {row.hospitalName}
           </p>
         </div>
@@ -341,7 +356,7 @@ function AllBloodDonationRequestsContent() {
       key: "location",
       header: "Location",
       render: (row) => (
-        <span className="text-xs text-[#77717A] whitespace-nowrap">
+        <span className="text-xs text-muted whitespace-nowrap">
           {row.upazila}, {row.district}
         </span>
       ),
@@ -350,7 +365,7 @@ function AllBloodDonationRequestsContent() {
       key: "bloodGroup",
       header: "Blood",
       render: (row) => (
-        <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-[#FCEAEC] px-2 text-xs font-bold text-[#8F1830]">
+        <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-blush px-2 font-mono text-xs font-bold text-burgundy">
           {row.bloodGroup}
         </span>
       ),
@@ -360,10 +375,10 @@ function AllBloodDonationRequestsContent() {
       header: "Date & Time",
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
-          <p className="font-medium text-[#242124]">
+          <p className="font-medium text-ink">
             {row.donationDate}
           </p>
-          <p className="text-[#77717A]">{row.donationTime}</p>
+          <p className="text-muted">{row.donationTime}</p>
         </div>
       ),
     },
@@ -386,7 +401,7 @@ function AllBloodDonationRequestsContent() {
               e.target.value as DonationRequestStatus
             )
           }
-          className="rounded-lg border border-[#E8D5D8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#242124] outline-none focus:border-[#B91C35] disabled:cursor-not-allowed disabled:opacity-50"
+          className="input-field !w-auto !rounded-lg !px-2.5 !py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
         >
           <option value="pending">Pending</option>
           <option value="inprogress">In Progress</option>
@@ -403,7 +418,8 @@ function AllBloodDonationRequestsContent() {
           <button
             type="button"
             onClick={() => setViewingRequest(row)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+            title="View request details"
+            className="btn btn-secondary btn-sm"
           >
             <EyeIcon className="h-3.5 w-3.5" />
             <span>View</span>
@@ -414,7 +430,8 @@ function AllBloodDonationRequestsContent() {
               <button
                 type="button"
                 onClick={() => setEditingRequest(row)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+                title="Edit request"
+                className="btn btn-secondary btn-sm"
               >
                 <PencilIcon className="h-3.5 w-3.5" />
                 <span>Edit</span>
@@ -423,7 +440,8 @@ function AllBloodDonationRequestsContent() {
               <button
                 type="button"
                 onClick={() => setDeletingRequest(row)}
-                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1.5 text-xs font-medium text-[#B91C35] hover:bg-[#B91C35] hover:text-white"
+                title="Delete request"
+                className="btn btn-danger btn-sm"
               >
                 <TrashIcon className="h-3.5 w-3.5" />
                 <span>Delete</span>
@@ -450,7 +468,7 @@ function AllBloodDonationRequestsContent() {
             : "Inspect, filter, and update status for community blood donation requests. Editing and deletion are restricted to Admins."
         }
         badge={
-          <span className="rounded-full border border-[#F1D8DC] bg-white px-3 py-1 text-xs font-semibold text-[#8F1830]">
+          <span className="rounded-full border border-mist bg-white px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-burgundy">
             {requests.length} Total Requests
           </span>
         }
@@ -459,9 +477,9 @@ function AllBloodDonationRequestsContent() {
       {!isAdmin ? (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-2xl border border-[#F1D8DC] bg-white p-4 text-xs text-[#77717A]"
+          className="flex items-start gap-3 rounded-2xl border border-mist bg-white px-4 py-3.5 text-xs text-muted"
         >
-          <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+          <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
           <p>
             Volunteer permission mode: You can view request details
             and update donation statuses. Edit and Delete actions are
@@ -470,43 +488,23 @@ function AllBloodDonationRequestsContent() {
         </div>
       ) : null}
 
-      {feedback ? (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
-        >
-          <span className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-emerald-700" />
-            {feedback}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setFeedback("")}
-            className="font-semibold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
       {loadError ? (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-[#F0C4CB] bg-[#FDECEE] p-4 text-sm text-crimson sm:flex-row sm:items-center sm:justify-between"
         >
-          {loadError}
+          <span className="font-medium">{loadError}</span>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="ml-2 font-semibold underline"
+            className="btn btn-secondary btn-sm shrink-0"
           >
             Try again
           </button>
         </div>
       ) : null}
 
-      <div className="grid gap-4 rounded-2xl border border-[#F1D8DC] bg-white p-5 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-12">
         <SearchInput
           id="all-requests-search"
           label="Search Requests"
@@ -555,9 +553,7 @@ function AllBloodDonationRequestsContent() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-[#F1D8DC] bg-white p-10 text-center text-sm text-[#77717A]">
-          Loading donation requests...
-        </div>
+        <TableSkeleton rows={6} />
       ) : (
         <DataTable
           columns={columns}

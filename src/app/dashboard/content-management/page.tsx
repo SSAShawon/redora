@@ -11,12 +11,12 @@ import { useRedoraDemo } from "@/components/providers/RedoraDemoProvider";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useToast } from "@/components/ui/ToastProvider";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { FormInput } from "@/components/ui/FormInput";
 import { FormSelect } from "@/components/ui/FormSelect";
 import {
-  CheckIcon,
   EyeIcon,
   InfoIcon,
   MegaphoneIcon,
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/Icons";
 
 function ContentManagementContent() {
+  const toast = useToast();
   const {
     requests,
     toggleFeaturedRequest,
@@ -42,7 +43,6 @@ function ContentManagementContent() {
   const [status, setStatus] = useState<AnnouncementStatus>("Draft");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
-  const [feedback, setFeedback] = useState("");
   const [previewItem, setPreviewItem] = useState<DemoAnnouncement | null>(null);
   const [deletingItem, setDeletingItem] = useState<DemoAnnouncement | null>(
     null
@@ -86,7 +86,10 @@ function ContentManagementContent() {
         audience,
         status,
       });
-      setFeedback(`Updated announcement "${title.trim()}" in demo state.`);
+      toast.success(
+        "Announcement updated",
+        `Updated announcement "${title.trim()}" in demo state.`
+      );
     } else {
       addAnnouncement({
         title: title.trim(),
@@ -94,7 +97,10 @@ function ContentManagementContent() {
         audience,
         status,
       });
-      setFeedback(`Added announcement "${title.trim()}" to demo state.`);
+      toast.success(
+        "Announcement created",
+        `Added announcement "${title.trim()}" to demo state.`
+      );
     }
 
     resetForm();
@@ -107,10 +113,7 @@ function ContentManagementContent() {
         title="Content & Announcements Management"
         description="Review homepage structure, curate featured pending requests, and manage announcements with pre-publish previews in local demo state."
         actions={
-          <Link
-            href="/"
-            className="rounded-xl border border-[#E8D5D8] bg-white px-4 py-2 text-xs font-semibold text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
-          >
+          <Link href="/" className="btn btn-secondary">
             View Live Homepage
           </Link>
         }
@@ -118,9 +121,9 @@ function ContentManagementContent() {
 
       <div
         role="status"
-        className="flex items-start gap-3 rounded-2xl border border-[#F1D8DC] bg-white p-4 text-xs text-[#77717A]"
+        className="flex items-start gap-3 rounded-2xl border border-mist bg-white px-4 py-3.5 text-xs text-muted"
       >
-        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C35]" />
+        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
         <p>
           Changes made here update local frontend demo state immediately (such
           as which pending requests are highlighted in the homepage Featured
@@ -128,52 +131,33 @@ function ContentManagementContent() {
         </p>
       </div>
 
-      {feedback ? (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
-        >
-          <span className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-emerald-700" />
-            {feedback}
-          </span>
-          <button
-            type="button"
-            onClick={() => setFeedback("")}
-            className="font-semibold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
       {/* Homepage Overview & Featured Requests Selector */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="min-w-0 rounded-2xl border border-[#F1D8DC] bg-white p-6 lg:col-span-5">
-          <h2 className="text-lg font-bold text-[#242124]">
+        <section className="card min-w-0 p-6 lg:col-span-5">
+          <h2 className="display-heading text-lg">
             Homepage Content Overview
           </h2>
-          <p className="mt-1 text-xs text-[#77717A]">
+          <p className="mt-1 text-xs text-muted">
             Summary of active sections configured on REDORA&apos;s public landing
             page.
           </p>
 
           <dl className="mt-5 space-y-3 text-xs">
-            <div className="rounded-xl border border-[#F5E4E7] bg-[#FFF8F7] p-3.5">
-              <dt className="font-semibold text-[#8F1830]">Hero Headline</dt>
-              <dd className="mt-1 text-[#242124]">
+            <div className="rounded-xl border border-mist-soft bg-ivory p-3.5">
+              <dt className="font-semibold text-burgundy">Hero Headline</dt>
+              <dd className="mt-1 text-ink">
                 Be Someone&apos;s Reason to Live.
               </dd>
             </div>
-            <div className="rounded-xl border border-[#F5E4E7] bg-[#FFF8F7] p-3.5">
-              <dt className="font-semibold text-[#8F1830]">Tagline</dt>
-              <dd className="mt-1 text-[#242124]">Every Drop. A New Hope.</dd>
+            <div className="rounded-xl border border-mist-soft bg-ivory p-3.5">
+              <dt className="font-semibold text-burgundy">Tagline</dt>
+              <dd className="mt-1 text-ink">Every Drop. A New Hope.</dd>
             </div>
-            <div className="rounded-xl border border-[#F5E4E7] bg-[#FFF8F7] p-3.5">
-              <dt className="font-semibold text-[#8F1830]">
+            <div className="rounded-xl border border-mist-soft bg-ivory p-3.5">
+              <dt className="font-semibold text-burgundy">
                 Featured Requests Selected
               </dt>
-              <dd className="mt-1 text-[#242124]">
+              <dd className="mt-1 text-ink">
                 {pendingRequests.filter((r) => r.featured).length} pending
                 request(s) highlighted
               </dd>
@@ -181,30 +165,30 @@ function ContentManagementContent() {
           </dl>
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-[#F1D8DC] bg-white p-6 lg:col-span-7">
-          <h2 className="text-lg font-bold text-[#242124]">
+        <section className="card min-w-0 p-6 lg:col-span-7">
+          <h2 className="display-heading text-lg">
             Featured Donation Requests Selection
           </h2>
-          <p className="mt-1 text-xs text-[#77717A]">
+          <p className="mt-1 text-xs text-muted">
             Toggle which pending requests appear first on the homepage (up to 3
             are displayed).
           </p>
 
-          <ul className="mt-4 divide-y divide-[#F5E4E7]">
+          <ul className="mt-4 divide-y divide-mist-soft">
             {pendingRequests.map((req) => (
               <li
                 key={req.id}
                 className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-9 min-w-10 items-center justify-center rounded-lg bg-[#B91C35] px-2 text-xs font-bold text-white">
+                  <span className="inline-flex h-9 min-w-10 items-center justify-center rounded-lg bg-crimson px-2 font-mono text-xs font-bold text-white">
                     {req.bloodGroup}
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-[#242124]">
+                    <p className="text-sm font-semibold text-ink">
                       {req.recipientName}
                     </p>
-                    <p className="text-xs text-[#77717A]">
+                    <p className="text-xs text-muted">
                       {req.hospitalName} • {req.district}
                     </p>
                   </div>
@@ -214,16 +198,17 @@ function ContentManagementContent() {
                   type="button"
                   onClick={() => {
                     toggleFeaturedRequest(req.id);
-                    setFeedback(
+                    toast.success(
+                      req.featured
+                        ? "Removed from featured"
+                        : "Set as featured",
                       `${
                         req.featured ? "Removed" : "Selected"
                       } "${req.recipientName}" for homepage featured display (demo state).`
                     );
                   }}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    req.featured
-                      ? "bg-[#8F1830] text-white hover:bg-[#B91C35]"
-                      : "border border-[#E8D5D8] bg-[#FFF8F7] text-[#242124] hover:border-[#B91C35]"
+                  className={`btn btn-sm ${
+                    req.featured ? "btn-primary" : "btn-secondary"
                   }`}
                 >
                   {req.featured ? "Featured on Home" : "Set Featured"}
@@ -239,11 +224,13 @@ function ContentManagementContent() {
         <form
           onSubmit={handleSaveAnnouncement}
           noValidate
-          className="min-w-0 rounded-2xl border border-[#F1D8DC] bg-white p-6 space-y-4 lg:col-span-5"
+          className="card min-w-0 p-6 space-y-4 lg:col-span-5"
         >
           <div className="flex items-center gap-2">
-            <PlusCircleIcon className="h-5 w-5 text-[#B91C35]" />
-            <h2 className="text-lg font-bold text-[#242124]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blush text-crimson">
+              <PlusCircleIcon className="h-5 w-5" />
+            </span>
+            <h2 className="display-heading text-lg">
               {editingId ? "Edit Announcement" : "Create Announcement"}
             </h2>
           </div>
@@ -260,9 +247,9 @@ function ContentManagementContent() {
           <div>
             <label
               htmlFor="ann-summary"
-              className="mb-1.5 block text-sm font-medium text-[#242124]"
+              className="mb-1.5 block text-sm font-medium text-ink"
             >
-              Summary <span className="text-[#B91C35]">*</span>
+              Summary <span className="text-crimson">*</span>
             </label>
             <textarea
               id="ann-summary"
@@ -271,7 +258,7 @@ function ContentManagementContent() {
               placeholder="Write a concise announcement message..."
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              className="w-full rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-sm text-[#242124] outline-none focus:border-[#B91C35] focus:ring-2 focus:ring-[#FCEAEC]"
+              className="input-field resize-y"
             />
           </div>
 
@@ -303,7 +290,7 @@ function ContentManagementContent() {
           </div>
 
           {formError ? (
-            <p className="rounded-xl bg-red-50 px-3.5 py-2 text-xs font-medium text-[#B91C35]">
+            <p role="alert" className="text-xs font-medium text-crimson">
               {formError}
             </p>
           ) : null}
@@ -322,37 +309,30 @@ function ContentManagementContent() {
                   updatedAt: "Preview",
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8D5D8] bg-white px-4 py-2.5 text-xs font-semibold text-[#242124] hover:border-[#B91C35] hover:text-[#8F1830]"
+              className="btn btn-secondary"
             >
               <EyeIcon className="h-3.5 w-3.5" />
               <span>Preview</span>
             </button>
 
-            <button
-              type="submit"
-              className="flex-1 rounded-xl bg-[#B91C35] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#8F1830]"
-            >
+            <button type="submit" className="btn btn-primary flex-1">
               {editingId ? "Update Announcement" : "Save Announcement (Demo)"}
             </button>
 
             {editingId ? (
-              <button
-                type="button"
-                onClick={resetForm}
-                className="rounded-xl border border-[#E8D5D8] px-3 py-2.5 text-xs font-semibold text-[#77717A] hover:bg-[#FFF8F7]"
-              >
+              <button type="button" onClick={resetForm} className="btn btn-ghost">
                 Cancel
               </button>
             ) : null}
           </div>
         </form>
 
-        <section className="min-w-0 rounded-2xl border border-[#F1D8DC] bg-white p-6 lg:col-span-7">
+        <section className="card min-w-0 p-6 lg:col-span-7">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-[#242124]">
+            <h2 className="display-heading text-lg">
               Announcements List (Demo)
             </h2>
-            <span className="text-xs text-[#77717A]">
+            <span className="font-mono text-[0.6875rem] tracking-wider text-muted uppercase">
               {announcements.length} item{announcements.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -361,17 +341,17 @@ function ContentManagementContent() {
             {announcements.map((item) => (
               <article
                 key={item.id}
-                className="rounded-xl border border-[#F5E4E7] bg-[#FFF8F7]/50 p-4"
+                className="rounded-xl border border-mist-soft bg-ivory/50 p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-[#242124]">
+                      <h3 className="text-sm font-semibold text-ink">
                         {item.title}
                       </h3>
                       <StatusBadge status={item.status} />
                     </div>
-                    <p className="mt-1 text-xs text-[#77717A]">
+                    <p className="mt-1 text-xs text-muted">
                       Audience: {item.audience} • Updated {item.updatedAt}
                     </p>
                   </div>
@@ -380,7 +360,8 @@ function ContentManagementContent() {
                     <button
                       type="button"
                       onClick={() => setPreviewItem(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1 text-xs font-medium text-[#242124] hover:border-[#B91C35]"
+                      title="Preview announcement"
+                      className="btn btn-secondary btn-sm"
                     >
                       <EyeIcon className="h-3.5 w-3.5" />
                       <span>Preview</span>
@@ -388,7 +369,8 @@ function ContentManagementContent() {
                     <button
                       type="button"
                       onClick={() => handleEditStart(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#F1D8DC] bg-white px-2.5 py-1 text-xs font-medium text-[#242124] hover:border-[#B91C35]"
+                      title="Edit announcement"
+                      className="btn btn-secondary btn-sm"
                     >
                       <PencilIcon className="h-3.5 w-3.5" />
                       <span>Edit</span>
@@ -396,7 +378,8 @@ function ContentManagementContent() {
                     <button
                       type="button"
                       onClick={() => setDeletingItem(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-medium text-[#B91C35] hover:bg-[#B91C35] hover:text-white"
+                      title="Delete announcement"
+                      className="btn btn-danger btn-sm"
                     >
                       <TrashIcon className="h-3.5 w-3.5" />
                       <span>Delete</span>
@@ -404,7 +387,7 @@ function ContentManagementContent() {
                   </div>
                 </div>
 
-                <p className="mt-2.5 text-xs leading-relaxed text-[#242124]/85">
+                <p className="mt-2.5 text-xs leading-relaxed text-ink/85">
                   {item.summary}
                 </p>
               </article>
@@ -422,18 +405,18 @@ function ContentManagementContent() {
       >
         {previewItem ? (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#F1D8DC] bg-[#FFF8F7] p-5">
+            <div className="rounded-2xl border border-mist bg-ivory p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8F1830]">
-                  <MegaphoneIcon className="h-4 w-4 text-[#B91C35]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-burgundy">
+                  <MegaphoneIcon className="h-4 w-4 text-crimson" />
                   <span>{previewItem.audience}</span>
                 </span>
                 <StatusBadge status={previewItem.status} />
               </div>
-              <h3 className="mt-3 text-lg font-bold text-[#242124]">
+              <h3 className="font-display mt-3 text-lg font-semibold text-ink">
                 {previewItem.title}
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#77717A]">
+              <p className="mt-2 text-sm leading-relaxed text-muted">
                 {previewItem.summary}
               </p>
             </div>
@@ -455,7 +438,8 @@ function ContentManagementContent() {
           if (deletingItem) {
             deleteAnnouncement(deletingItem.id);
             if (editingId === deletingItem.id) resetForm();
-            setFeedback(
+            toast.success(
+              "Announcement deleted",
               `Deleted announcement "${deletingItem.title}" from demo state.`
             );
           }
