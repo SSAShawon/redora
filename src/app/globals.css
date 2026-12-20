@@ -301,7 +301,8 @@ body {
 .input-field::placeholder {
   color: #a8a2a9;
 }
-.input-field:hover:not(:disabled):not(:read-only) {
+.input-field:hover:not(:disabled):not(:read-only),
+select.input-field:hover:not(:disabled) {
   border-color: #dbb4bc;
 }
 .input-field:focus {
@@ -321,7 +322,8 @@ body {
 .input-field[aria-invalid="true"]:focus {
   box-shadow: 0 0 0 4px rgba(185, 28, 53, 0.12);
 }
-.input-field:read-only {
+input.input-field:read-only,
+textarea.input-field:read-only {
   background: var(--redora-ivory);
   color: var(--redora-muted);
   cursor: not-allowed;
