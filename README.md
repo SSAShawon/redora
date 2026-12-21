@@ -17,6 +17,8 @@ REDORA connects voluntary blood donors with patients who need blood — quickly,
 
 **Frontend:** Next.js (this repository) · **Backend:** [redora-server](https://github.com/SSAShawon/redora-server) (Express + MongoDB)
 
+**🌐 Live site:** [redora-ssas.vercel.app](https://redora-ssas.vercel.app) · **⚙️ Live API:** [redora-server.vercel.app](https://redora-server.vercel.app)
+
 </div>
 
 ---
@@ -35,6 +37,7 @@ REDORA connects voluntary blood donors with patients who need blood — quickly,
 - [Donation Request Lifecycle](#donation-request-lifecycle)
 - [Pages & Routes](#pages--routes)
 - [Tech Stack](#tech-stack)
+- [Packages & Dependencies](#-packages--dependencies)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
@@ -253,6 +256,56 @@ stateDiagram-v2
 
 ---
 
+## 📦 Packages & Dependencies
+
+Every package below is installed from **npm** and declared in the respective repository's `package.json`.
+
+### Frontend — production dependencies (`redora/package.json`)
+
+| Package | Version | Purpose |
+|---|---|---|
+| [`next`](https://www.npmjs.com/package/next) | `16.5.3` | React framework — App Router, server rendering, and Turbopack builds. |
+| [`react`](https://www.npmjs.com/package/react) / [`react-dom`](https://www.npmjs.com/package/react-dom) | `19.3.1` | UI component runtime and DOM renderer. |
+| [`better-auth`](https://www.npmjs.com/package/better-auth) | `^1.7.30` | Authentication client — sign up, sign in, session state, and JWT token requests. |
+| [`framer-motion`](https://www.npmjs.com/package/framer-motion) | `^15.0.3` | Scroll-reveal, hero, menu, and chart animations. |
+| [`jspdf`](https://www.npmjs.com/package/jspdf) | `^4.2.1` | Generates the downloadable donor-list PDF. |
+| [`html2canvas`](https://www.npmjs.com/package/html2canvas) | `^1.4.1` | Renders the donor results table to an image placed inside the PDF. |
+| [`lucide-react`](https://www.npmjs.com/package/lucide-react) | `^1.94.0` | Icon set used throughout the interface. |
+| [`geist`](https://www.npmjs.com/package/geist) | `^1.10.0` | Geist Sans and Geist Mono fonts. |
+| [`@fontsource-variable/fraunces`](https://www.npmjs.com/package/@fontsource-variable/fraunces) | `^5.3.2` | Fraunces variable display serif font used for headings. |
+
+### Frontend — dev dependencies
+
+| Package | Version | Purpose |
+|---|---|---|
+| [`typescript`](https://www.npmjs.com/package/typescript) | `^5` | Static type checking. |
+| [`tailwindcss`](https://www.npmjs.com/package/tailwindcss) / [`@tailwindcss/turbopack`](https://www.npmjs.com/package/@tailwindcss/turbopack) | `4.3.3` | Utility-first CSS framework and Turbopack CSS loader. |
+| [`eslint`](https://www.npmjs.com/package/eslint) / [`eslint-config-next`](https://www.npmjs.com/package/eslint-config-next) | `^10` / `16.5.3` | Linting with Next.js rules. |
+| [`@types/node`](https://www.npmjs.com/package/@types/node) / [`@types/react`](https://www.npmjs.com/package/@types/react) / [`@types/react-dom`](https://www.npmjs.com/package/@types/react-dom) | `^20` / `^19` / `^19` | TypeScript type definitions. |
+
+### Backend — production dependencies (`redora-server/package.json`)
+
+| Package | Version | Purpose |
+|---|---|---|
+| [`express`](https://www.npmjs.com/package/express) | `^5.3.0` | HTTP server and REST API routing. |
+| [`mongodb`](https://www.npmjs.com/package/mongodb) | `^7.10.1` | Native MongoDB driver for Better Auth, users, donors, and funding records. |
+| [`mongoose`](https://www.npmjs.com/package/mongoose) | `^9.13.6` | Schema and model layer for donation requests. |
+| [`better-auth`](https://www.npmjs.com/package/better-auth) | `^1.7.30` | Server-side authentication, sessions, and JWT plugin. |
+| [`@better-auth/mongo-adapter`](https://www.npmjs.com/package/@better-auth/mongo-adapter) | `^1.7.30` | Connects Better Auth to the MongoDB database. |
+| [`cors`](https://www.npmjs.com/package/cors) | `^2.8.6` | Allows browser requests only from the configured `CLIENT_URL`. |
+| [`dotenv`](https://www.npmjs.com/package/dotenv) | `^18.0.10` | Loads environment variables and secrets from `.env`. |
+| [`stripe`](https://www.npmjs.com/package/stripe) | `^23.4.0` | Stripe Checkout sessions and payment verification for funding. |
+
+### Backend — dev dependencies
+
+| Package | Version | Purpose |
+|---|---|---|
+| [`tsx`](https://www.npmjs.com/package/tsx) | `^4.23.16` | Runs and watches TypeScript in development. |
+| [`typescript`](https://www.npmjs.com/package/typescript) | `^7.0.2` | Compiles `src/` to `dist/` for production. |
+| [`@types/express`](https://www.npmjs.com/package/@types/express) / [`@types/cors`](https://www.npmjs.com/package/@types/cors) / [`@types/node`](https://www.npmjs.com/package/@types/node) | `^5.0.6` / `^2.8.19` / `^26.6.12` | TypeScript type definitions. |
+
+---
+
 ## Project Structure
 
 ```text
@@ -301,6 +354,7 @@ redora/
 │     ├─ use-dashboard-session.ts   # Role-aware dashboard session hook
 │     ├─ use-buddy-chat.ts          # Chat state + API calls
 │     └─ mock-data/donations.ts     # Shared donation request types
+├─ .env.example                   # Template for NEXT_PUBLIC_API_URL
 ├─ next.config.ts
 ├─ package.json
 └─ tsconfig.json
@@ -384,6 +438,8 @@ Registration always creates a **donor**. To get an admin account:
 | Variable | Required | Description |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | Yes (defaults to `http://localhost:4000`) | Base URL of the REDORA backend API. This is the only public environment variable exposed to the browser. |
+
+A ready-to-copy template is included at `.env.example` in the project root — copy it to `.env.local` and adjust the URL if your backend runs elsewhere.
 
 ### Backend (`redora-server/.env`)
 
@@ -528,6 +584,16 @@ These tools never run in production and do not weaken authentication.
 ---
 
 ## Deployment
+
+### Live deployment
+
+| Service | Live URL |
+|---|---|
+| **Frontend** (this repository) | **https://redora-ssas.vercel.app** |
+| **Backend API** (`redora-server`) | **https://redora-server.vercel.app** |
+| **Health check** | https://redora-server.vercel.app/api/health |
+| **Client repository** | https://github.com/SSAShawon/redora |
+| **Server repository** | https://github.com/SSAShawon/redora-server |
 
 ### Frontend (Vercel)
 
