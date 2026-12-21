@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon, HeartHandshakeIcon } from "@/components/ui/Icons";
 import { Reveal } from "@/components/ui/Reveal";
+import { JoinDonorLink } from "@/components/layout/JoinDonorLink";
 
 export function DonorCtaSection() {
   return (
@@ -51,13 +52,12 @@ export function DonorCtaSection() {
               </div>
 
               <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
-                <Link
-                  href="/register"
+                <JoinDonorLink
                   className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-4 text-sm font-bold text-burgundy shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-ivory sm:text-base"
-                >
-                  <span>Join as a Donor</span>
-                  <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </Link>
+                  trailing={
+                    <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  }
+                />
 
                 <Link
                   href="/search"

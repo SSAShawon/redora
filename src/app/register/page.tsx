@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type ChangeEvent, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -48,6 +48,23 @@ function RegisterPageContent() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState("");
+
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+
+  // Already-registered visitors go straight to where they were headed.
+  useEffect(() => {
+    if (!sessionPending && session?.user) {
+      router.replace(redirectTarget);
+    }
+  }, [redirectTarget, router, session, sessionPending]);
+
+  if (!sessionPending && session?.user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-ivory text-sm text-muted">
+        You&apos;re already signed in — redirecting…
+      </div>
+    );
+  }
 
   const availableUpazilas = getUpazilasByDistrict(districtId);
 

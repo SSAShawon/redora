@@ -8,6 +8,7 @@ import {
   SearchIcon,
   ShieldCheckIcon,
 } from "@/components/ui/Icons";
+import { JoinDonorLink } from "@/components/layout/JoinDonorLink";
 
 const CAPABILITIES = [
   {
@@ -94,10 +95,12 @@ export function HeroSection() {
               className="animate-fade-up mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center"
               style={{ animationDelay: "340ms" }}
             >
-              <Link href="/register" className="btn btn-primary btn-lg group">
-                <span>Join as a Donor</span>
-                <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
+              <JoinDonorLink
+                className="btn btn-primary btn-lg group"
+                trailing={
+                  <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                }
+              />
 
               <Link href="/search" className="btn btn-secondary btn-lg group">
                 <SearchIcon className="h-4 w-4 text-crimson transition-transform duration-300 group-hover:-translate-y-0.5" />

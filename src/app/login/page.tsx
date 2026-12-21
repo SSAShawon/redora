@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -26,10 +26,26 @@ function LoginPageContent() {
     ? `/register?redirect=${encodeURIComponent(redirectTarget)}`
     : "/register";
 
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Signed-in visitors should never land on the sign-in form again.
+  useEffect(() => {
+    if (!sessionPending && session?.user) {
+      router.replace(redirectTarget);
+    }
+  }, [redirectTarget, router, session, sessionPending]);
+
+  if (!sessionPending && session?.user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-ivory text-sm text-muted">
+        You&apos;re already signed in — redirecting…
+      </div>
+    );
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

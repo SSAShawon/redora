@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JoinDonorLink } from "@/components/layout/JoinDonorLink";
 import { CONTACT_INFO, NAV_LINKS } from "@/lib/homepage-data";
 import {
   FacebookIcon,
@@ -132,12 +133,7 @@ export function Footer() {
             </h3>
             <ul className="mt-5 space-y-3">
               <li>
-                <Link
-                  href="/register"
-                  className="link-underline text-sm text-[#F3D9DE]/75 transition-all duration-200 hover:translate-x-1 hover:text-white"
-                >
-                  Join as a Donor
-                </Link>
+                <JoinDonorLink className="link-underline text-sm text-[#F3D9DE]/75 transition-all duration-200 hover:translate-x-1 hover:text-white" />
               </li>
               <li>
                 <Link
