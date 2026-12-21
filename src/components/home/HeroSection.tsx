@@ -1,6 +1,4 @@
-import Image from "next/image";
 import Link from "next/link";
-import heroDonationImage from "../../../public/images/hero-donation.jpg";
 import {
   ArrowRightIcon,
   DropletIcon,
@@ -9,6 +7,7 @@ import {
   ShieldCheckIcon,
 } from "@/components/ui/Icons";
 import { JoinDonorLink } from "@/components/layout/JoinDonorLink";
+import { HeroVisual } from "@/components/home/HeroVisual";
 
 const CAPABILITIES = [
   {
@@ -129,86 +128,7 @@ export function HeroSection() {
 
           {/* ── Visual composition ── */}
           <div className="lg:col-span-5">
-            <div
-              className="animate-fade-up relative mx-auto max-w-xl lg:max-w-none"
-              style={{ animationDelay: "260ms" }}
-            >
-              {/* Floating blood-group chips */}
-              <span
-                aria-hidden="true"
-                className="animate-fade-up absolute -left-3 top-8 z-20 hidden rounded-xl border border-mist bg-white px-3 py-2 font-mono text-xs font-bold text-crimson shadow-[var(--shadow-card)] sm:block"
-                style={{ animationDelay: "620ms" }}
-              >
-                O+
-              </span>
-              <span
-                aria-hidden="true"
-                className="animate-fade-up absolute -right-2 top-1/3 z-20 hidden rounded-xl border border-mist bg-white px-3 py-2 font-mono text-xs font-bold text-burgundy shadow-[var(--shadow-card)] sm:block"
-                style={{ animationDelay: "720ms" }}
-              >
-                AB−
-              </span>
-
-              <div className="card relative overflow-hidden p-3 shadow-[var(--shadow-card-hover)] sm:p-4">
-                <div className="relative overflow-hidden rounded-2xl bg-ivory-deep">
-                  <Image
-                    src={heroDonationImage}
-                    alt="Warm illustration of a smiling blood donor giving a thumbs-up in a cozy clinic while a nurse stands beside a hanging blood bag, a happy blood-drop mascot waves and a friend watches with a mug"
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="h-auto w-full object-cover"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#4A0C1A]/25 via-transparent to-transparent"
-                  />
-                </div>
-
-                {/* Donor → Recipient lifeline */}
-                <div className="mt-3 rounded-2xl border border-mist-soft bg-ivory px-4 py-3.5 sm:px-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blush font-mono text-xs font-bold text-burgundy">
-                        D
-                      </span>
-                      <div>
-                        <p className="text-xs font-semibold text-ink">
-                          Willing Donor
-                        </p>
-                        <p className="text-[0.6875rem] text-muted">
-                          Blood group &amp; area ready
-                        </p>
-                      </div>
-                    </div>
-
-                    <div
-                      aria-hidden="true"
-                      className="flex min-w-32 flex-1 items-center justify-center gap-1.5 px-2"
-                    >
-                      <span className="h-px flex-1 bg-[#E5B8C0]" />
-                      <span className="rounded-full bg-crimson px-2.5 py-0.5 font-mono text-[0.5625rem] font-semibold tracking-widest text-white uppercase">
-                        Lifeline
-                      </span>
-                      <span className="h-px flex-1 bg-[#E5B8C0]" />
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      <div className="text-right">
-                        <p className="text-xs font-semibold text-ink">
-                          Patient in Need
-                        </p>
-                        <p className="text-[0.6875rem] text-muted">
-                          Timely care &amp; hope
-                        </p>
-                      </div>
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-burgundy font-mono text-xs font-bold text-white">
-                        R
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <HeroVisual />
           </div>
         </div>
       </div>

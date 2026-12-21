@@ -17,7 +17,10 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Reveal } from "@/components/ui/Reveal";
+import { useToast } from "@/components/ui/ToastProvider";
+import { downloadDonorsPdf } from "@/lib/export-donors-pdf";
 import {
+  DownloadIcon,
   InfoIcon,
   MapPinIcon,
   SearchIcon,
@@ -42,6 +45,7 @@ interface SearchCriteria {
 
 function SearchDonorsContent() {
   const searchParams = useSearchParams();
+  const toast = useToast();
   const initialBloodGroup = searchParams.get("bloodGroup") ?? "";
   const validInitialGroup = BLOOD_GROUPS.includes(
     initialBloodGroup as (typeof BLOOD_GROUPS)[number]
@@ -60,6 +64,7 @@ function SearchDonorsContent() {
   const [matchedDonors, setMatchedDonors] = useState<PublicDonorCard[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
 
   const availableUpazilas = getUpazilasByDistrict(districtId);
 
@@ -117,6 +122,39 @@ function SearchDonorsContent() {
     setAppliedSearch(null);
     setMatchedDonors([]);
     setSearchError("");
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!appliedSearch || matchedDonors.length === 0 || isExporting) return;
+
+    setIsExporting(true);
+    try {
+      await downloadDonorsPdf(
+        matchedDonors.map((donor) => ({
+          name: donor.name,
+          bloodGroup: donor.bloodGroup,
+          district: donor.district,
+          upazila: donor.upazila,
+        })),
+        {
+          bloodGroup: appliedSearch.bloodGroup,
+          districtName: appliedSearch.districtName,
+          upazilaName: appliedSearch.upazilaName,
+        }
+      );
+      toast.success(
+        "PDF downloaded",
+        "Your donor search report has been saved."
+      );
+    } catch (error) {
+      console.error("Donor PDF export failed:", error);
+      toast.error(
+        "Could not create PDF",
+        "Please try again in a moment."
+      );
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -251,20 +289,40 @@ function SearchDonorsContent() {
             />
           ) : (
             <div className="space-y-4">
-              <p className="text-sm text-muted">
-                Showing{" "}
-                <span className="font-semibold text-ink">
-                  {matchedDonors.length}
-                </span>{" "}
-                matching donor{matchedDonors.length === 1 ? "" : "s"}
-                {appliedSearch.bloodGroup
-                  ? ` for ${appliedSearch.bloodGroup}`
-                  : ""}
-                {appliedSearch.districtName
-                  ? ` in ${appliedSearch.districtName}`
-                  : ""}
-                .
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted">
+                  Showing{" "}
+                  <span className="font-semibold text-ink">
+                    {matchedDonors.length}
+                  </span>{" "}
+                  matching donor{matchedDonors.length === 1 ? "" : "s"}
+                  {appliedSearch.bloodGroup
+                    ? ` for ${appliedSearch.bloodGroup}`
+                    : ""}
+                  {appliedSearch.districtName
+                    ? ` in ${appliedSearch.districtName}`
+                    : ""}
+                  .
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadPdf()}
+                  disabled={isExporting}
+                  aria-busy={isExporting}
+                  className="btn btn-secondary btn-sm shrink-0"
+                >
+                  {isExporting ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 animate-spin-slow rounded-full border-2 border-burgundy/25 border-t-burgundy"
+                    />
+                  ) : (
+                    <DownloadIcon className="h-4 w-4 text-crimson" />
+                  )}
+                  <span>{isExporting ? "Preparing PDF…" : "Download PDF"}</span>
+                </button>
+              </div>
 
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {matchedDonors.map((donor, index) => (

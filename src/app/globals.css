@@ -477,18 +477,6 @@ select.input-field {
   animation: redora-spin 1s linear infinite;
 }
 
-/* Scroll reveal */
-.reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.75s var(--redora-ease),
-    transform 0.75s var(--redora-ease);
-}
-.reveal[data-revealed="true"] {
-  opacity: 1;
-  transform: none;
-}
-
 /* Skeleton loaders */
 .skeleton {
   position: relative;
@@ -547,10 +535,6 @@ select.input-field {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
-  }
-  .reveal {
-    opacity: 1;
-    transform: none;
   }
 }
 

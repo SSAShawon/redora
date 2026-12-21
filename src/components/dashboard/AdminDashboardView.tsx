@@ -11,6 +11,10 @@ import { StatCard } from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { LoadingState } from "@/components/ui/LoadingState";
 import {
+  RequestActivityChart,
+  type RequestActivity,
+} from "@/components/dashboard/RequestActivityChart";
+import {
   ArrowRightIcon,
   DropletIcon,
   InfoIcon,
@@ -51,6 +55,7 @@ interface DashboardStats {
     count: number;
   }[];
   recentRequests: RecentRequest[];
+  requestActivity?: RequestActivity;
 }
 
 async function getApiError(response: Response) {
@@ -270,6 +275,11 @@ export function AdminDashboardView() {
           icon={<WalletIcon className="h-5 w-5" />}
         />
       </div>
+
+      {/* Donation Request Activity — daily / weekly / monthly */}
+      {stats.requestActivity ? (
+        <RequestActivityChart activity={stats.requestActivity} />
+      ) : null}
 
       {/* Donation Request Overview */}
       <div className="grid gap-6 lg:grid-cols-12">

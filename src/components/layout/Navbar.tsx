@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
 import { clearAuthToken } from "@/lib/api-fetch";
 import { NAV_LINKS } from "@/lib/homepage-data";
@@ -46,6 +47,11 @@ function NavbarContent() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const reduceMotion = useReducedMotion();
+  const menuTransition = {
+    duration: reduceMotion ? 0 : 0.22,
+    ease: [0.22, 1, 0.36, 1] as const,
+  };
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -251,12 +257,26 @@ function NavbarContent() {
                 />
               </button>
 
-              {userMenuOpen ? (
-                <div
-                  role="menu"
-                  aria-label="User menu"
-                  className="animate-fade-up absolute top-[calc(100%+0.5rem)] right-0 z-50 w-56 overflow-hidden rounded-2xl border border-mist bg-white p-1.5 shadow-[0_24px_48px_-24px_rgba(74,12,26,0.45)]"
-                >
+              <AnimatePresence>
+                {userMenuOpen ? (
+                  <motion.div
+                    key="user-menu"
+                    role="menu"
+                    aria-label="User menu"
+                    initial={
+                      reduceMotion
+                        ? false
+                        : { opacity: 0, y: -6, scale: 0.97 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={
+                      reduceMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: -6, scale: 0.97 }
+                    }
+                    transition={menuTransition}
+                    className="absolute top-[calc(100%+0.5rem)] right-0 z-50 w-56 origin-top-right overflow-hidden rounded-2xl border border-mist bg-white p-1.5 shadow-[0_24px_48px_-24px_rgba(74,12,26,0.45)]"
+                  >
                   <div className="border-b border-mist-soft px-3 pt-1.5 pb-2.5">
                     <p className="truncate text-sm font-semibold text-ink">
                       {user.name || "REDORA Member"}
@@ -284,8 +304,9 @@ function NavbarContent() {
                     <LogOutIcon className="h-4 w-4" />
                     <span>{signingOut ? "Logging out…" : "Logout"}</span>
                   </button>
-                </div>
-              ) : null}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
             </div>
           ) : (
             <div className="flex items-center gap-2.5">
@@ -324,11 +345,26 @@ function NavbarContent() {
       </div>
 
       {/* Mobile drawer */}
-      {mobileMenuOpen && (
-        <div
-          id="mobile-navigation-menu"
-          className="animate-fade-up border-t border-mist bg-ivory px-4 pt-4 pb-6 shadow-[0_24px_48px_-24px_rgba(74,12,26,0.35)] lg:hidden"
-        >
+      <AnimatePresence>
+        {mobileMenuOpen ? (
+          <motion.div
+            key="mobile-menu"
+            id="mobile-navigation-menu"
+            initial={
+              reduceMotion
+                ? false
+                : { opacity: 0, height: 0, y: -8 }
+            }
+            animate={{ opacity: 1, height: "auto", y: 0 }}
+            exit={
+              reduceMotion
+                ? { opacity: 0 }
+                : { opacity: 0, height: 0, y: -8 }
+            }
+            transition={menuTransition}
+            className="overflow-hidden border-t border-mist bg-ivory shadow-[0_24px_48px_-24px_rgba(74,12,26,0.35)] lg:hidden"
+          >
+            <div className="px-4 pt-4 pb-6">
           <nav
             aria-label="Mobile navigation"
             className="flex flex-col space-y-1"
@@ -417,8 +453,10 @@ function NavbarContent() {
               </div>
             )}
           </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </header>
   );
 }
