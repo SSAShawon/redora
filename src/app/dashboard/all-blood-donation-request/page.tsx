@@ -33,6 +33,24 @@ const API_URL =
 
 const PAGE_SIZE = 6;
 
+const STATUS_LABELS: Record<DonationRequestStatus, string> = {
+  pending: "Pending",
+  inprogress: "In Progress",
+  done: "Done",
+  canceled: "Canceled",
+};
+
+// Mirrors the backend transition rules for admins and volunteers.
+const NEXT_STATUS_OPTIONS: Record<
+  DonationRequestStatus,
+  DonationRequestStatus[]
+> = {
+  pending: ["canceled"],
+  inprogress: ["done", "canceled", "pending"],
+  done: ["pending"],
+  canceled: ["pending"],
+};
+
 type ApiDonationRequest = {
   id?: string;
   _id?: string;
@@ -49,6 +67,7 @@ type ApiDonationRequest = {
   requestMessage: string;
   status: DonationRequestStatus;
   donorName?: string;
+  donorEmail?: string;
   createdAt?: string;
 };
 
@@ -72,6 +91,7 @@ function mapApiRequest(item: ApiDonationRequest): DemoDonationRequest {
     status: item.status,
     featured: false,
     donorName: item.donorName,
+    donorEmail: item.donorEmail,
     createdAt: item.createdAt
       ? String(item.createdAt).slice(0, 10)
       : "",
@@ -171,7 +191,7 @@ function AllBloodDonationRequestsContent() {
 
       if (q) {
         const hay =
-          `${item.recipientName} ${item.requesterName} ${item.hospitalName} ${item.district} ${item.upazila}`.toLowerCase();
+          `${item.recipientName} ${item.requesterName} ${item.requesterEmail} ${item.hospitalName} ${item.district} ${item.upazila} ${item.donorName || ""}`.toLowerCase();
 
         if (!hay.includes(q)) {
           return false;
@@ -224,7 +244,17 @@ function AllBloodDonationRequestsContent() {
       setRequests((previous) =>
         previous.map((item) =>
           item.id === row.id
-            ? { ...item, status: nextStatus }
+            ? {
+                ...item,
+                status: nextStatus,
+                // The backend clears the assigned donor when a request is
+                // moved back to pending, and donor details are only shown
+                // while a request is in progress.
+                donorName:
+                  nextStatus === "pending" ? undefined : item.donorName,
+                donorEmail:
+                  nextStatus === "pending" ? undefined : item.donorEmail,
+              }
             : item
         )
       );
@@ -288,6 +318,7 @@ function AllBloodDonationRequestsContent() {
     {
       key: "recipient",
       header: "Recipient & Hospital",
+      className: "!px-2.5",
       render: (row) => (
         <div>
           <p className="font-semibold text-ink">
@@ -300,8 +331,22 @@ function AllBloodDonationRequestsContent() {
       ),
     },
     {
+      key: "requester",
+      header: "Requester",
+      className: "!px-2.5",
+      render: (row) => (
+        <div className="text-xs">
+          <p className="font-semibold text-ink">{row.requesterName}</p>
+          {row.requesterEmail ? (
+            <p className="text-muted">{row.requesterEmail}</p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
       key: "location",
       header: "Location",
+      className: "!px-2.5",
       render: (row) => (
         <span className="text-xs text-muted whitespace-nowrap">
           {row.upazila}, {row.district}
@@ -311,6 +356,7 @@ function AllBloodDonationRequestsContent() {
     {
       key: "bloodGroup",
       header: "Blood",
+      className: "!px-2.5",
       render: (row) => (
         <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg bg-blush px-2 font-mono text-xs font-bold text-burgundy">
           {row.bloodGroup}
@@ -320,6 +366,7 @@ function AllBloodDonationRequestsContent() {
     {
       key: "date",
       header: "Date & Time",
+      className: "!px-2.5",
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
           <p className="font-medium text-ink">
@@ -332,34 +379,57 @@ function AllBloodDonationRequestsContent() {
     {
       key: "status",
       header: "Status",
-      render: (row) => <StatusBadge status={row.status} />,
+      className: "!px-2.5",
+      render: (row) => (
+        <div className="flex flex-col items-start gap-1.5">
+          <StatusBadge status={row.status} />
+          <select
+            aria-label={`Change status for ${row.recipientName}`}
+            value={row.status}
+            disabled={isSaving}
+            onChange={(e) =>
+              handleStatusUpdate(
+                row,
+                e.target.value as DonationRequestStatus
+              )
+            }
+            className="input-field !w-auto !rounded-lg !px-2.5 !py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <option value={row.status}>{STATUS_LABELS[row.status]}</option>
+            {NEXT_STATUS_OPTIONS[row.status]?.map((nextStatus) => (
+              <option key={nextStatus} value={nextStatus}>
+                {nextStatus === "pending"
+                  ? "Reopen (Pending)"
+                  : STATUS_LABELS[nextStatus]}
+              </option>
+            ))}
+          </select>
+        </div>
+      ),
     },
     {
-      key: "updateStatus",
-      header: "Update Status",
+      key: "donor",
+      header: "Donor Information",
+      className: "!px-2.5",
       render: (row) => (
-        <select
-          aria-label={`Change status for ${row.recipientName}`}
-          value={row.status}
-          disabled={isSaving}
-          onChange={(e) =>
-            handleStatusUpdate(
-              row,
-              e.target.value as DonationRequestStatus
-            )
-          }
-          className="input-field !w-auto !rounded-lg !px-2.5 !py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <option value="pending">Pending</option>
-          <option value="inprogress">In Progress</option>
-          <option value="done">Done</option>
-          <option value="canceled">Canceled</option>
-        </select>
+        <div className="text-xs">
+          {row.status === "inprogress" && row.donorName ? (
+            <>
+              <p className="font-semibold text-ink">{row.donorName}</p>
+              <p className="text-muted">
+                {row.donorEmail || "Email unavailable"}
+              </p>
+            </>
+          ) : (
+            <span className="text-[#99939B]">Not assigned</span>
+          )}
+        </div>
       ),
     },
     {
       key: "actions",
       header: "Actions",
+      className: "!px-2.5",
       render: (row) => (
         <div className="flex flex-wrap items-center gap-1.5">
           <button

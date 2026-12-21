@@ -24,5 +24,7 @@ export interface DemoDonationRequest {
   status: DonationRequestStatus;
   featured: boolean;
   donorName?: string;
+  /** Only populated while an assigned donor is active (status is inprogress). */
+  donorEmail?: string;
   createdAt: string;
 }
