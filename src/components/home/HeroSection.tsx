@@ -153,7 +153,7 @@ export function HeroSection() {
                 <div className="relative overflow-hidden rounded-2xl bg-ivory-deep">
                   <Image
                     src={heroDonationImage}
-                    alt="Editorial illustration showing a blood donor and a recipient connected by a crimson heart lifeline"
+                    alt="Warm illustration of a smiling blood donor giving a thumbs-up in a cozy clinic while a nurse stands beside a hanging blood bag, a happy blood-drop mascot waves and a friend watches with a mug"
                     priority
                     sizes="(max-width: 1024px) 100vw, 42vw"
                     className="h-auto w-full object-cover"
